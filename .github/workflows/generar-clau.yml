@@ -1,0 +1,37 @@
+name: Generar clau (un sol cop)
+
+# Crea la clau de signatura de l'APK. Executa-ho UNA SOLA VEGADA.
+# Si es tornés a generar, les actualitzacions ja no s'instal·larien
+# a sobre de l'app (caldria desinstal·lar-la i es perdrien les gravacions).
+
+on: workflow_dispatch
+
+jobs:
+  clau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Crear la clau
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::Primer crea el secret KEYSTORE_PASS (mínim 12 caràcters, sense espais)."
+            exit 1
+          fi
+          mkdir out
+          keytool -genkeypair -keystore out/gpscova.jks -storetype PKCS12 \
+            -alias gpscova -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" \
+            -dname "CN=GPS Cova, O=Espeleo Club Tortosa, C=ES"
+          base64 -w0 out/gpscova.jks > out/KEYSTORE_B64.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clau-gps-cova
+          path: out/
+          retention-days: 1

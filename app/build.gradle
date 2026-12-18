@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vcode = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+
+android {
+    namespace 'cat.espeleoclubtortosa.gpscova'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'cat.espeleoclubtortosa.gpscova'
+        minSdk 26
+        targetSdk 34
+        versionCode vcode
+        versionName "0.1." + vcode
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias 'gpscova'
+                keyPassword System.getenv('KEYSTORE_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

@@ -1,0 +1,14 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# La clau de signatura MAI dins del repo
+*.jks
+*.keystore
+*.p12
+KEYSTORE_B64.txt
+clau-gps-cova*/

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GPS Cova</title>
+<style>
+  :root{--bg:#0b1117;--card:#121b24;--line:#22313d;--fg:#e8eef6;--mut:#8b97a6;--acc:#6fd3ff;--ok:#3fae68;--warn:#e8952b;--bad:#c9483b}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+  main{padding:14px 14px 40px;max-width:560px;margin:0 auto}
+  h1{font-size:20px;margin:4px 0 2px;color:var(--acc)}
+  .sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+  .card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--acc);color:#04121d;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1a2631}
+  .row:first-of-type{border-top:0}
+  .row .k{flex:1}
+  .row .k small{display:block;color:var(--mut);font-size:11.5px;word-break:break-word}
+  .yes{color:var(--ok);font-weight:700}
+  .no{color:var(--bad);font-weight:700}
+  .opt{color:var(--warn);font-weight:700}
+  button{font:700 15px system-ui,sans-serif;border-radius:12px;border:1px solid #33414f;background:#1f2f3b;color:var(--fg);padding:12px 14px;cursor:pointer}
+  button.pri{background:#2a8fd6;border-color:#2a8fd6;color:#fff}
+  button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  button.stop{background:var(--bad);border-color:var(--bad);color:#fff}
+  button.sm{padding:7px 10px;font-size:13px;border-radius:9px}
+  button:disabled{opacity:.45}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .big{width:100%;font-size:18px;padding:16px;margin-top:10px}
+  input{width:100%;background:#0b141b;color:var(--fg);border:1px solid #33414f;border-radius:10px;padding:12px;font-size:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .stat{background:#0e161e;border:1px solid #1c2a35;border-radius:10px;padding:8px 10px}
+  .stat b{display:block;font:700 19px ui-monospace,Menlo,monospace;color:var(--fg)}
+  .stat span{color:var(--mut);font-size:11.5px}
+  .stat.good b{color:var(--ok)} .stat.bad b{color:var(--bad)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips button{padding:8px 10px;font-size:13px;border-radius:20px}
+  .mrow{display:flex;gap:8px;margin-top:10px}
+  .mrow input{flex:1}
+  .note{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+  .err{color:#ff8a7a;font-size:13px;margin-top:8px}
+  .file{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #1a2631}
+  .file:first-child{border-top:0}
+  .file .k{flex:1;font-size:13.5px;word-break:break-all}
+  .file .k small{display:block;color:var(--mut);font-size:11.5px}
+  ol{margin:6px 0 0;padding-left:20px} ol li{margin:4px 0}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14222c;border:1px solid var(--ok);border-radius:10px;padding:9px 14px;font-weight:600;display:none;max-width:90vw;text-align:center}
+  #toast.on{display:block}
+</style>
+</head>
+<body>
+<main>
+  <h1>GPS Cova</h1>
+  <div class="sub" id="dev">Prova de sensors</div>
+
+  <section class="card">
+    <h2><span class="n">1</span>Preparar el mòbil</h2>
+    <div id="sens"></div>
+    <div class="btns">
+      <button id="bPerm">Donar permisos</button>
+      <button id="bBatt">Treure límit de bateria</button>
+    </div>
+    <p class="note">Si el mòbil és Xiaomi, Samsung, Huawei o similar, obre també «Ajustos de l'app» › Bateria i posa-la «Sense restriccions».</p>
+    <div class="btns" style="grid-template-columns:1fr"><button id="bApp">Ajustos de l'app</button></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>Gravació</h2>
+    <input id="lbl" placeholder="On comences? Ex.: boca 0733" autocomplete="off">
+    <button id="bRec" class="big pri">Començar a gravar</button>
+    <div class="err" id="err"></div>
+    <div class="grid" id="live"></div>
+    <div id="marks" style="display:none">
+      <div class="mrow"><input id="mTxt" placeholder="Marca (on ets, què fas…)" autocomplete="off"><button id="bMark" class="ok">Marcar</button></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>Gravacions</h2>
+    <div id="files"></div>
+  </section>
+
+  <section class="card">
+    <h2>Prova d'avui</h2>
+    <ol>
+      <li>Dona els permisos i treu el límit de bateria (tot en verd).</li>
+      <li>Escriu on comences i prem «Començar a gravar».</li>
+      <li>Bloqueja la pantalla, posa't el mòbil a la butxaca i camina 10 minuts: gira a esquerra i dreta, para't una estona i, si pots, puja i baixa escales.</li>
+      <li>Desbloqueja: la durada i les passes han d'haver seguit pujant, i «Talls» ha de ser 0.</li>
+      <li>Prem «Aturar» i envia la gravació.</li>
+    </ol>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+(function(){
+  // Fora de l'APK (per provar al navegador) fem servir dades simulades.
+  var B = window.GPS || {
+    _r:false,_t:0,
+    info:function(){return JSON.stringify({model:'Navegador',android:'-',sdk:0,version:'proves',sensors:{acc:'x',gyro:'x',mag:'x',rot:'x',grot:'x',baro:'',stepc:'x',stepd:'x'},permAct:false,permNotif:true,battOk:false,error:''});},
+    askPerms:function(){},askBattery:function(){},appSettings:function(){},
+    start:function(){this._r=true;this._t=Date.now();return 'ok';},stop:function(){this._r=false;},mark:function(){},
+    status:function(){var d=Date.now()-this._t;return JSON.stringify(this._r?{rec:true,file:'gpscova_prova.csv.gz',dur:d,nA:d/20|0,stepsDet:d/600|0,stepsCnt:d/600|0,az:123.4,azAcc:12,gaz:118.2,magAcc:3,gaps:0,maxGap:0,bat0:80,bat:79,bytes:d*4,screenOffs:1}:{rec:false});},
+    list:function(){return JSON.stringify([{name:'gpscova_20261218_1130.csv.gz',size:1234567,mtime:Date.now(),active:this._r}]);},
+    share:function(){return 'ok';},del:function(){return true;}
+  };
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function J(s){ try{ return JSON.parse(s); }catch(e){ return {}; } }
+  var _tt=null;
+  function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(function(){ e.classList.remove('on'); },2500); }
+  function fmtDur(ms){ var s=Math.floor(ms/1000), m=Math.floor(s/60), h=Math.floor(m/60); s%=60; m%=60; return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s; }
+  function fmtSize(b){ return b<1048576 ? Math.round(b/1024)+' kB' : (b/1048576).toFixed(1).replace('.',',')+' MB'; }
+  function num(v,d){ return v==null ? '—' : Number(v).toFixed(d).replace('.',','); }
+
+  // ---------- 1. sensors i permisos ----------
+  var SENS=[['acc','Acceleròmetre',1],['gyro','Giroscopi',0],['mag','Brúixola (magnetòmetre)',1],['rot','Orientació amb brúixola',0],['grot','Orientació amb giroscopi',0],['baro','Baròmetre (ajuda als pous)',0],['stepc','Comptador de passes',0],['stepd','Detector de passes',0]];
+  function renderInfo(){
+    var I=J(B.info()), S=I.sensors||{}, h='';
+    $('dev').textContent=(I.model||'')+' · Android '+(I.android||'?')+' · v'+(I.version||'?');
+    SENS.forEach(function(x){ var ok=!!S[x[0]];
+      h+='<div class="row"><div class="k">'+esc(x[1])+(ok?'<small>'+esc(S[x[0]])+'</small>':'')+'</div><span class="'+(ok?'yes':(x[2]?'no':'opt'))+'">'+(ok?'✓':'✗')+'</span></div>'; });
+    h+='<div class="row"><div class="k">Permís d\'activitat física<small>Cal per comptar passes</small></div><span class="'+(I.permAct?'yes':'no')+'">'+(I.permAct?'✓':'✗')+'</span></div>';
+    h+='<div class="row"><div class="k">Permís de notificacions<small>Avís fix mentre grava</small></div><span class="'+(I.permNotif?'yes':'opt')+'">'+(I.permNotif?'✓':'✗')+'</span></div>';
+    h+='<div class="row"><div class="k">Bateria sense límit<small>Perquè Android no l\'aturi amb la pantalla apagada</small></div><span class="'+(I.battOk?'yes':'no')+'">'+(I.battOk?'✓':'✗')+'</span></div>';
+    $('sens').innerHTML=h;
+    $('bPerm').disabled=!!(I.permAct&&I.permNotif);
+    $('bBatt').disabled=!!I.battOk;
+    $('err').textContent=I.error||'';
+  }
+  $('bPerm').onclick=function(){ B.askPerms(); };
+  $('bBatt').onclick=function(){ B.askBattery(); };
+  $('bApp').onclick=function(){ B.appSettings(); };
+
+  // ---------- 2. gravació ----------
+  var REC=false, prev=null;
+  $('bRec').onclick=function(){
+    if(!REC){ var r=B.start($('lbl').value||''); if(r!=='ok'){ $('err').textContent=r; return; } toast('Gravació iniciada'); setTimeout(tick,600); }
+    else { if(!stopArm){ stopArm=true; $('bRec').textContent='Segur? Torna a prémer'; setTimeout(function(){ stopArm=false; paint(); },3000); return; }
+      stopArm=false; B.stop(); toast('Gravació aturada'); setTimeout(function(){ tick(); renderFiles(); },800); }
+  };
+  var stopArm=false, lastS={};
+  function stat(label,val,cls){ return '<div class="stat'+(cls?' '+cls:'')+'"><b>'+val+'</b><span>'+label+'</span></div>'; }
+  function paint(){
+    var s=lastS; REC=!!s.rec;
+    $('bRec').className='big '+(REC?'stop':'pri');
+    if(!stopArm) $('bRec').textContent=REC?'Aturar':'Començar a gravar';
+    $('lbl').disabled=REC;
+    $('marks').style.display=REC?'':'none';
+    if(!REC){ $('live').innerHTML=''; return; }
+    var hz='—';
+    if(prev && s.dur>prev.dur){ hz=Math.round((s.nA-prev.nA)*1000/(s.dur-prev.dur)); }
+    var steps=s.stepsCnt>=0?s.stepsCnt:s.stepsDet;
+    var h='';
+    h+=stat('Durada',fmtDur(s.dur||0));
+    h+=stat('Passes'+(s.stepsCnt>=0?' (detector: '+(s.stepsDet||0)+')':''),steps||0);
+    h+=stat('Rumb brúixola'+(s.azAcc!=null?' · ±'+Math.round(s.azAcc)+'°':''),s.az!=null?Math.round(s.az)+'°':'—');
+    h+=stat('Rumb giroscopi',s.gaz!=null?Math.round(s.gaz)+'°':'—');
+    h+=stat('Pressió (hPa)',num(s.p,1));
+    h+=stat('Desnivell (m)',s.dz!=null?(s.dz>0?'+':'')+num(s.dz,1):'—');
+    h+=stat('Acceleròmetre (Hz)',hz);
+    h+=stat('Talls'+(s.maxGap?' · màx '+(s.maxGap/1000).toFixed(1)+' s':''),s.gaps||0,(s.gaps?'bad':'good'));
+    h+=stat('Bateria',s.bat>=0?(s.bat0>=0&&s.bat0!==s.bat?s.bat0+' → ':'')+s.bat+'%':'—');
+    h+=stat('Mida',fmtSize(s.bytes||0));
+    $('live').innerHTML=h;
+  }
+  function tick(){
+    var s=J(B.status());
+    if(lastS.rec && s.rec) prev=lastS; else prev=null;
+    var was=REC; lastS=s; paint();
+    if(was!==!!s.rec) renderFiles();
+  }
+  setInterval(tick,1000);
+
+  // marques
+  var CHIPS=['Parat','Giro esquerra','Giro dreta','Pujo','Baixo','Inici pou ▼','Base pou','Inici pou ▲','Cap de pou','Gatera','Fi gatera','Cruïlla','Arribat'];
+  $('chips').innerHTML=CHIPS.map(function(c){ return '<button data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('');
+  $('chips').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; B.mark(b.dataset.c); toast('Marca: '+b.dataset.c); };
+  $('bMark').onclick=function(){ var t=$('mTxt').value.trim(); if(!t) return; B.mark(t); $('mTxt').value=''; toast('Marca: '+t); };
+
+  // ---------- 3. gravacions ----------
+  var delArm=null;
+  function renderFiles(){
+    var L=J(B.list()); if(!Array.isArray(L)) L=[];
+    if(!L.length){ $('files').innerHTML='<p class="note" style="margin:0">Encara no hi ha gravacions.</p>'; return; }
+    $('files').innerHTML=L.map(function(f){ var d=new Date(f.mtime);
+      return '<div class="file"><div class="k">'+esc(f.name)+'<small>'+d.toLocaleDateString('ca-ES')+' '+d.toTimeString().slice(0,5)+' · '+fmtSize(f.size)+(f.active?' · gravant':'')+'</small></div>'+
+        (f.active?'':'<button class="sm pri" data-sh="'+esc(f.name)+'">Enviar</button><button class="sm" data-dl="'+esc(f.name)+'">'+(delArm===f.name?'Segur?':'Esborrar')+'</button>')+'</div>'; }).join('');
+  }
+  $('files').onclick=function(e){ var b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.sh){ var r=B.share(b.dataset.sh); if(r!=='ok') toast(r); }
+    if(b.dataset.dl){ if(delArm!==b.dataset.dl){ delArm=b.dataset.dl; renderFiles(); setTimeout(function(){ delArm=null; renderFiles(); },3000); return; }
+      delArm=null; B.del(b.dataset.dl); renderFiles(); toast('Esborrada'); }
+  };
+
+  window.onResumeApp=function(){ renderInfo(); renderFiles(); tick(); };
+  window.onResumeApp();
+})();
+</script>
+</body>
+</html>
