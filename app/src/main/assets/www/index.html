@@ -770,6 +770,7 @@ function renderInfo(){
   var I=J(B.info())||{}, Ss=I.sensors||{}, h='';
   $('dev').textContent=(I.model||'')+' · Android '+(I.android||'?')+' · v'+(I.version||'?');
   SENS.forEach(function(x){ var ok=!!Ss[x[0]];
+    if(x[0]==='stepd' && !ok && Ss.acc){ h+='<div class="row"><div class="k">'+esc(x[1])+'<small>Aquest mòbil no en té: les passes es calculen amb l\'acceleròmetre (menys precís)</small></div><span class="opt">✓</span></div>'; return; }
     h+='<div class="row"><div class="k">'+esc(x[1])+(ok?'<small>'+esc(Ss[x[0]])+'</small>':'')+'</div><span class="'+(ok?'yes':(x[2]?'no':'opt'))+'">'+(ok?'✓':'✗')+'</span></div>'; });
   h+='<div class="row"><div class="k">Permís d\'activitat física<small>Cal per comptar passes</small></div><span class="'+(I.permAct?'yes':'no')+'">'+(I.permAct?'✓':'✗')+'</span></div>';
   h+='<div class="row"><div class="k">Permís de notificacions<small>Avís fix mentre grava</small></div><span class="'+(I.permNotif?'yes':'opt')+'">'+(I.permNotif?'✓':'✗')+'</span></div>';

@@ -85,6 +85,12 @@ public class RecService extends Service implements SensorEventListener {
     volatile int screenOffs;
     long ticks;
 
+    // ---- detector de passes per programari (si el mòbil no en té) ----
+    volatile boolean swStep;
+    float swSm = 9.81f, swBase = 9.81f;
+    boolean swUp;
+    long swLast = -1000;
+
     HandlerThread ht;
     Handler h;
     final Handler main = new Handler(Looper.getMainLooper());
@@ -197,6 +203,9 @@ public class RecService extends Service implements SensorEventListener {
         reg(Sensor.TYPE_GAME_ROTATION_VECTOR, 40000, "Q");
         reg(Sensor.TYPE_PRESSURE, 200000, "P");
         reg(Sensor.TYPE_STEP_DETECTOR, SensorManager.SENSOR_DELAY_NORMAL, "S");
+        swStep = sm.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) == null;
+        swSm = 9.81f; swBase = 9.81f; swUp = false; swLast = -1000;
+        if (swStep) ln("# passes,programari (el mòbil no té detector de passes)");
         reg(Sensor.TYPE_STEP_COUNTER, SensorManager.SENSOR_DELAY_NORMAL, "C");
 
         ln("K,0,start," + clean(label));
@@ -248,6 +257,15 @@ public class RecService extends Service implements SensorEventListener {
                 }
                 lastA = t;
                 ln("A," + t + "," + f4(v[0]) + "," + f4(v[1]) + "," + f4(v[2]));
+                if (swStep) {
+                    // pic de l'acceleració total per sobre de la mitjana lenta = una passa
+                    float m = (float) Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+                    swSm += 0.35f * (m - swSm);
+                    swBase += 0.02f * (m - swBase);
+                    float dl = swSm - swBase;
+                    if (!swUp && dl > 1.1f && t - swLast > 320) { swUp = true; swLast = t; onStep(t); }
+                    else if (swUp && dl < 0.25f) swUp = false;
+                }
                 break;
             }
             case Sensor.TYPE_GYROSCOPE:
@@ -289,12 +307,7 @@ public class RecService extends Service implements SensorEventListener {
                 ln("P," + t + "," + f3(v[0]));
                 break;
             case Sensor.TYPE_STEP_DETECTOR:
-                nS++;
-                stepsDet++;
-                ln("S," + t);
-                synchronized (steps) { steps.add(new double[]{t, hFused, hMagC, hGyroC}); }
-                ln("H," + t + "," + f1(hFused) + "," + f1(hMagC) + "," + f1(hGyroC) + "," + axis);
-                checkRemind();
+                onStep(t);
                 break;
             case Sensor.TYPE_STEP_COUNTER:
                 nC++;
@@ -305,6 +318,15 @@ public class RecService extends Service implements SensorEventListener {
             default:
                 break;
         }
+    }
+
+    void onStep(long t) {
+        nS++;
+        stepsDet++;
+        ln("S," + t + (swStep ? ",sw" : ""));
+        synchronized (steps) { steps.add(new double[]{t, hFused, hMagC, hGyroC}); }
+        ln("H," + t + "," + f1(hFused) + "," + f1(hMagC) + "," + f1(hGyroC) + "," + axis);
+        checkRemind();
     }
 
     @Override public void onAccuracyChanged(Sensor s, int accuracy) {
@@ -516,6 +538,7 @@ public class RecService extends Service implements SensorEventListener {
             o.put("nA", nA); o.put("nG", nG); o.put("nM", nM); o.put("nR", nR); o.put("nQ", nQ);
             o.put("nP", nP); o.put("nS", nS); o.put("nC", nC); o.put("nK", nK);
             o.put("stepsDet", stepsDet);
+            o.put("swStep", swStep);
             o.put("stepsCnt", stepCnt >= 0 && stepCnt0 >= 0 ? (long) (stepCnt - stepCnt0) : -1);
             putF(o, "az", az);
             putF(o, "azAcc", azAcc);
