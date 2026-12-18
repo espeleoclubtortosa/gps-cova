@@ -12,3 +12,8 @@ local.properties
 *.p12
 KEYSTORE_B64.txt
 clau-gps-cova*/
+
+# Fitxers originals de topografia: no al repo
+*.svx
+*.3d
+dades_*.zip

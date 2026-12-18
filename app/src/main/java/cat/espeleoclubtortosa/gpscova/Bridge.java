@@ -19,6 +19,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -186,5 +191,102 @@ public class Bridge {
         RecService s = RecService.inst;
         if (s != null && s.rec && f.getName().equals(s.fileName)) return false;
         return f.delete();
+    }
+
+    // ---------- GPS ----------
+    @JavascriptInterface public String steps(int from) {
+        RecService s = RecService.inst;
+        if (s == null || !s.rec) return "{\"n\":-1,\"s\":[]}";
+        return s.stepsJson(from);
+    }
+
+    @JavascriptInterface public void setRemind(int st, int minutes) {
+        RecService s = RecService.inst;
+        if (s != null) s.setRemind(st, minutes);
+    }
+
+    @JavascriptInterface public void confirmed() {
+        RecService s = RecService.inst;
+        if (s != null) s.confirmed();
+    }
+
+    @JavascriptInterface public void est(String csv) {
+        RecService s = RecService.inst;
+        if (s != null) s.est(csv);
+    }
+
+    @JavascriptInterface public void testBuzz() {
+        RecService s = RecService.inst;
+        if (s != null) s.testBuzz();
+    }
+
+    // ---------- importar i exportar fitxers ----------
+    /** Obre el selector de fitxers; el resultat es desa com a import/<kind>.json i es crida onPicked(kind, ok, msg). */
+    @JavascriptInterface public void pick(final String kind) {
+        if (kind == null || !kind.matches("[a-z]{1,20}")) return;
+        a.runOnUiThread(new Runnable() { @Override public void run() { a.pickFile(kind); } });
+    }
+
+    File dataFile(String kind) {
+        if ("poligonal".equals(kind) || "topo".equals(kind))
+            return new File(new File(a.getFilesDir(), "dades"), kind + ".json");
+        return new File(new File(a.getFilesDir(), "import"), kind + ".json");
+    }
+
+    @JavascriptInterface public String readFile(String kind) {
+        if (kind == null || !kind.matches("[a-z]{1,20}")) return "";
+        if ("poligonal".equals(kind) || "topo".equals(kind)) {
+            // dades de la cova incloses dins l'app
+            try (InputStream in = a.getAssets().open("www/dades/" + kind + ".json")) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) bo.write(buf, 0, r);
+                return new String(bo.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+        File f = dataFile(kind);
+        if (!f.isFile()) return "";
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int off = 0, r;
+            while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+            return new String(b, 0, off, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface public boolean delFile(String kind) {
+        if (kind == null || !kind.matches("[a-z]{1,20}")) return false;
+        if ("dades".equals(kind)) { MainActivity.deleteRec(new File(a.getFilesDir(), "dades")); return true; }
+        return dataFile(kind).delete();
+    }
+
+    @JavascriptInterface public String shareText(String name, String text) {
+        if (name == null || !name.matches("[A-Za-z0-9_.-]{1,60}")) return "nom no vàlid";
+        try {
+            File dir = new File(a.getFilesDir(), "exports");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            final File f = new File(dir, name);
+            try (OutputStream out = new FileOutputStream(f)) {
+                out.write((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
+            }
+            Uri u = FileProvider.getUriForFile(a, a.getPackageName() + ".files", f);
+            final Intent i = new Intent(Intent.ACTION_SEND)
+                    .setType("application/json")
+                    .putExtra(Intent.EXTRA_STREAM, u)
+                    .putExtra(Intent.EXTRA_SUBJECT, name)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.runOnUiThread(new Runnable() { @Override public void run() {
+                a.startActivity(Intent.createChooser(i, "Enviar"));
+            }});
+            return "ok";
+        } catch (Exception e) {
+            return "error: " + e.getMessage();
+        }
     }
 }

@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -23,6 +25,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -35,6 +39,7 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 import java.util.zip.GZIPOutputStream;
@@ -52,7 +57,9 @@ import java.util.zip.GZIPOutputStream;
  *   C,t,total               comptador de passes del sistema
  *   B,t,%                   bateria
  *   W,t,epoch_ms            hora real (per sincronitzar)
- *   K,t,tipus,text          marques: start, end, mark, gap, screen_off, screen_on
+ *   H,t,h,hm,hg,eix         a cada passa: rumb fusionat, rumb brúixola, rumb giroscopi (continus)
+ *   E,t,...                 estimació del motor GPS (t de la passa, x, y, z, confiança %)
+ *   K,t,tipus,text          marques: start, end, mark, gap, screen_off, screen_on, axis, buzz
  * t = mil·lisegons des de l'inici de la gravació.
  */
 public class RecService extends Service implements SensorEventListener {
@@ -88,6 +95,21 @@ public class RecService extends Service implements SensorEventListener {
     BroadcastReceiver scr;
     final float[] rm = new float[9];
     final float[] ori = new float[3];
+
+    // ---- rumb continu per al GPS ----
+    final float[] rmM = new float[9];
+    final float[] rmG = new float[9];
+    boolean haveM, haveG, axisInit, fOk;
+    int axis = 1;            // 1 = eix Y del mòbil, 2 = eix Z
+    float offM, offG, fOff;  // correcció de continuïtat en canviar d'eix i diferència brúixola-giroscopi
+    volatile float hFused = Float.NaN, hMagC = Float.NaN, hGyroC = Float.NaN;
+    final ArrayList<double[]> steps = new ArrayList<>();   // [t, h, hm, hg]
+
+    // ---- avisos (vibració + so) ----
+    volatile int remindSteps;
+    volatile long remindMs;
+    volatile int confStepIdx, buzzStepIdx;
+    volatile long confT, buzzT;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -137,6 +159,10 @@ public class RecService extends Service implements SensorEventListener {
         p0 = Float.NaN; p = Float.NaN;
         gaps = 0; maxGapMs = 0; lastA = -1;
         battery = -1; battery0 = -1; screenOffs = 0; ticks = 0; lastDur = 0;
+        haveM = haveG = axisInit = fOk = false; axis = 1; offM = offG = fOff = 0;
+        hFused = hMagC = hGyroC = Float.NaN;
+        synchronized (steps) { steps.clear(); }
+        remindSteps = 0; remindMs = 0; confStepIdx = 0; buzzStepIdx = 0; confT = 0; buzzT = 0;
 
         t0Wall = System.currentTimeMillis();
         t0Ns = SystemClock.elapsedRealtimeNanos();
@@ -237,6 +263,9 @@ public class RecService extends Service implements SensorEventListener {
                 nR++;
                 orient(v);
                 az = deg360(ori[0]);
+                System.arraycopy(rm, 0, rmM, 0, 9);
+                haveM = true;
+                updateHeading();
                 azAcc = v.length > 4 && v[4] >= 0 ? (float) Math.toDegrees(v[4]) : Float.NaN;
                 ln("R," + t + "," + f4(v[0]) + "," + f4(v[1]) + "," + f4(v[2]) + "," + (v.length > 3 ? f4(v[3]) : "")
                         + "," + f1(az) + "," + f1(deg(ori[1])) + "," + f1(deg(ori[2]))
@@ -247,6 +276,8 @@ public class RecService extends Service implements SensorEventListener {
                 nQ++;
                 orient(v);
                 gaz = deg360(ori[0]);
+                System.arraycopy(rm, 0, rmG, 0, 9);
+                haveG = true;
                 ln("Q," + t + "," + f4(v[0]) + "," + f4(v[1]) + "," + f4(v[2]) + "," + (v.length > 3 ? f4(v[3]) : "")
                         + "," + f1(gaz) + "," + f1(deg(ori[1])) + "," + f1(deg(ori[2])));
                 break;
@@ -261,6 +292,9 @@ public class RecService extends Service implements SensorEventListener {
                 nS++;
                 stepsDet++;
                 ln("S," + t);
+                synchronized (steps) { steps.add(new double[]{t, hFused, hMagC, hGyroC}); }
+                ln("H," + t + "," + f1(hFused) + "," + f1(hMagC) + "," + f1(hGyroC) + "," + axis);
+                checkRemind();
                 break;
             case Sensor.TYPE_STEP_COUNTER:
                 nC++;
@@ -296,6 +330,7 @@ public class RecService extends Service implements SensorEventListener {
                 ln("W," + t + "," + System.currentTimeMillis());
             }
             if (ticks % 5 == 0) flushW();
+            checkRemind();
             if (ticks % 10 == 0) {
                 final String txt = fmtDur(t) + " · " + stepsShown() + " passes"
                         + (gaps > 0 ? " · talls: " + gaps : "");
@@ -305,6 +340,117 @@ public class RecService extends Service implements SensorEventListener {
             if (rec && hh != null) hh.postDelayed(this, 1000);
         }
     };
+
+    // ================= rumb continu =================
+    void updateHeading() {
+        float yh = (float) Math.hypot(rmM[1], rmM[4]);
+        float zh = (float) Math.hypot(rmM[2], rmM[5]);
+        if (!axisInit) { axis = yh >= zh ? 1 : 2; axisInit = true; }
+        int want = axis;
+        if (axis == 1 && yh < 0.35f && zh > 0.6f) want = 2;
+        else if (axis == 2 && zh < 0.35f && yh > 0.6f) want = 1;
+        if (want != axis) {
+            // el rumb ha de ser continu encara que canviï l'eix de referència
+            offM = norm360(yawAxis(rmM, axis) + offM - yawAxis(rmM, want));
+            if (haveG) offG = norm360(yawAxis(rmG, axis) + offG - yawAxis(rmG, want));
+            axis = want;
+            ln("K," + now() + ",axis," + axis);
+        }
+        float hm = norm360(yawAxis(rmM, axis) + offM);
+        hMagC = hm;
+        if (haveG) {
+            float hg = norm360(yawAxis(rmG, axis) + offG);
+            hGyroC = hg;
+            float d = adiff(hm, hg);
+            if (!fOk) { fOff = d; fOk = true; }
+            else fOff = adiff(fOff + 0.0005f * adiff(d, fOff), 0f);
+            hFused = norm360(hg + fOff);
+        } else {
+            hFused = hm;
+        }
+    }
+
+    /** Rumb (graus, 0 = nord, sentit horari) de l'eix Y (1) o Z (2) del mòbil. */
+    static float yawAxis(float[] r, int ax) {
+        double e = ax == 1 ? r[1] : r[2];
+        double n = ax == 1 ? r[4] : r[5];
+        return (float) Math.toDegrees(Math.atan2(e, n));
+    }
+
+    static float norm360(float a) { a = a % 360f; return a < 0 ? a + 360f : a; }
+
+    static float adiff(float a, float b) { return ((a - b) % 360f + 540f) % 360f - 180f; }
+
+    // ================= avisos =================
+    void checkRemind() {
+        if (!rec) return;
+        int n;
+        synchronized (steps) { n = steps.size(); }
+        long t = now();
+        boolean due = false;
+        if (remindSteps > 0 && n - confStepIdx >= remindSteps && n - buzzStepIdx >= Math.max(20, remindSteps / 2)) due = true;
+        if (remindMs > 0 && t - confT >= remindMs && t - buzzT >= 3 * 60000L) due = true;
+        if (due) {
+            buzzStepIdx = n;
+            buzzT = t;
+            ln("K," + t + ",buzz,");
+            main.post(new Runnable() { @Override public void run() { buzz(); } });
+        }
+    }
+
+    void buzz() {
+        try {
+            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 500, 250, 500, 250, 500}, -1));
+        } catch (Exception ignored) { }
+        try {
+            final ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALARM, 90);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 1200);
+            main.postDelayed(new Runnable() { @Override public void run() { tg.release(); } }, 2000);
+        } catch (Exception ignored) { }
+    }
+
+    // ================= GPS: passes, avisos i estimacions (des de la UI) =================
+    public String stepsJson(int from) {
+        StringBuilder sb = new StringBuilder(256);
+        synchronized (steps) {
+            int n = steps.size();
+            if (from < 0) from = 0;
+            sb.append("{\"n\":").append(n).append(",\"s\":[");
+            for (int i = from; i < n; i++) {
+                double[] s = steps.get(i);
+                if (i > from) sb.append(',');
+                sb.append('[').append((long) s[0]);
+                for (int k = 1; k < 4; k++) {
+                    sb.append(',');
+                    if (Double.isNaN(s[k])) sb.append("null"); else sb.append(Math.round(s[k] * 10) / 10.0);
+                }
+                sb.append(']');
+            }
+            sb.append("]}");
+        }
+        return sb.toString();
+    }
+
+    public void setRemind(int st, int minutes) {
+        remindSteps = Math.max(0, st);
+        remindMs = Math.max(0, minutes) * 60000L;
+    }
+
+    public void confirmed() {
+        synchronized (steps) { confStepIdx = steps.size(); }
+        confT = now();
+        buzzStepIdx = confStepIdx;
+        buzzT = confT;
+    }
+
+    public void est(final String csv) {
+        if (!rec || h == null || csv == null) return;
+        final String c = csv.replaceAll("[^0-9.,\\-]", "");
+        h.post(new Runnable() { @Override public void run() { ln("E," + c); } });
+    }
+
+    public void testBuzz() { main.post(new Runnable() { @Override public void run() { buzz(); } }); }
 
     // ================= marques i aturada (des de la UI) =================
     public void mark(final String text) {
@@ -374,6 +520,8 @@ public class RecService extends Service implements SensorEventListener {
             putF(o, "az", az);
             putF(o, "azAcc", azAcc);
             putF(o, "gaz", gaz);
+            putF(o, "h", hFused);
+            o.put("axis", axis);
             o.put("magAcc", (int) magAcc);
             putF(o, "p", p);
             if (!Float.isNaN(p) && !Float.isNaN(p0)) {

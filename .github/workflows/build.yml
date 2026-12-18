@@ -42,12 +42,20 @@ jobs:
         run: gradle --no-daemon assembleRelease
 
       - name: Anomenar l'APK
-        run: cp app/build/outputs/apk/release/app-release.apk "gps-cova-${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk gps-cova.apk
 
-      - name: Publicar a Releases
+      - name: Publicar a Releases (enllaç de descàrrega)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: GPS Cova · build ${{ github.run_number }}
-          body: ${{ github.event.head_commit.message }}
-          files: gps-cova-${{ github.run_number }}.apk
+          name: GPS Cova · versió ${{ github.run_number }}
+          make_latest: true
+          files: gps-cova.apk
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            **Descàrrega directa (sempre la darrera versió):**
+            https://github.com/${{ github.repository }}/releases/latest/download/gps-cova.apk
+
+            Només per a Android. Obre l'enllaç des del mòbil, descarrega `gps-cova.apk` i obre'l per instal·lar-lo
+            (si et demana permís per instal·lar apps des del navegador, accepta'l). Si ja la tens, s'actualitza a sobre.

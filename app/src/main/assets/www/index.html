@@ -2,34 +2,40 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GPS Cova</title>
 <style>
   :root{--bg:#0b1117;--card:#121b24;--line:#22313d;--fg:#e8eef6;--mut:#8b97a6;--acc:#6fd3ff;--ok:#3fae68;--warn:#e8952b;--bad:#c9483b}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
-  main{padding:14px 14px 40px;max-width:560px;margin:0 auto}
-  h1{font-size:20px;margin:4px 0 2px;color:var(--acc)}
-  .sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  input,select{-webkit-user-select:text;user-select:text}
+  header{position:sticky;top:0;z-index:30;background:var(--bg);display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  header button{flex:1;padding:10px 4px;font-size:15px}
+  header button.on{background:var(--acc);border-color:var(--acc);color:#04121d}
+  main{padding:0 10px 40px;max-width:640px;margin:0 auto}
+  section.tab{display:none} section.tab.on{display:block}
+  .sub{color:var(--mut);font-size:12.5px;margin:8px 2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
   .card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
   .card h2 .n{background:var(--acc);color:#04121d;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
   .row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #1a2631}
   .row:first-of-type{border-top:0}
-  .row .k{flex:1}
+  .row .k{flex:1;min-width:0}
   .row .k small{display:block;color:var(--mut);font-size:11.5px;word-break:break-word}
-  .yes{color:var(--ok);font-weight:700}
-  .no{color:var(--bad);font-weight:700}
-  .opt{color:var(--warn);font-weight:700}
+  .yes{color:var(--ok);font-weight:700} .no{color:var(--bad);font-weight:700} .opt{color:var(--warn);font-weight:700}
   button{font:700 15px system-ui,sans-serif;border-radius:12px;border:1px solid #33414f;background:#1f2f3b;color:var(--fg);padding:12px 14px;cursor:pointer}
   button.pri{background:#2a8fd6;border-color:#2a8fd6;color:#fff}
   button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
   button.stop{background:var(--bad);border-color:var(--bad);color:#fff}
+  button.on{background:var(--warn);border-color:var(--warn);color:#1a1208}
   button.sm{padding:7px 10px;font-size:13px;border-radius:9px}
   button:disabled{opacity:.45}
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .btns.g3{grid-template-columns:1fr 1fr 1fr}
+  .btns.g1{grid-template-columns:1fr}
   .big{width:100%;font-size:18px;padding:16px;margin-top:10px}
-  input{width:100%;background:#0b141b;color:var(--fg);border:1px solid #33414f;border-radius:10px;padding:12px;font-size:16px}
+  label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;background:#0b141b;color:var(--fg);border:1px solid #33414f;border-radius:10px;padding:12px;font-size:16px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .stat{background:#0e161e;border:1px solid #1c2a35;border-radius:10px;padding:8px 10px}
   .stat b{display:block;font:700 19px ui-monospace,Menlo,monospace;color:var(--fg)}
@@ -37,24 +43,131 @@
   .stat.good b{color:var(--ok)} .stat.bad b{color:var(--bad)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .chips button{padding:8px 10px;font-size:13px;border-radius:20px}
-  .mrow{display:flex;gap:8px;margin-top:10px}
-  .mrow input{flex:1}
+  .mrow{display:flex;gap:8px;margin-top:10px} .mrow input{flex:1}
   .note{color:var(--mut);font-size:12.5px;margin:8px 0 0}
   .err{color:#ff8a7a;font-size:13px;margin-top:8px}
   .file{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #1a2631}
   .file:first-child{border-top:0}
-  .file .k{flex:1;font-size:13.5px;word-break:break-all}
+  .file .k{flex:1;font-size:13.5px;word-break:break-all;min-width:0}
   .file .k small{display:block;color:var(--mut);font-size:11.5px}
   ol{margin:6px 0 0;padding-left:20px} ol li{margin:4px 0}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14222c;border:1px solid var(--ok);border-radius:10px;padding:9px 14px;font-weight:600;display:none;max-width:90vw;text-align:center}
+
+  /* mapa */
+  #mapWrap{position:relative;margin:10px 0 0;height:56vh;min-height:280px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#070c11;touch-action:none}
+  #mapWrap.run{height:62vh}
+  #map{width:100%;height:100%;display:block;touch-action:none}
+  .mapbtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+  .mapbtns button{width:42px;height:42px;padding:0;font-size:18px;border-radius:12px;background:rgba(20,32,42,.92)}
+  .mapbtns button.on{background:var(--acc);color:#04121d;border-color:var(--acc)}
+  #hint{position:absolute;left:8px;right:62px;top:8px;display:none;background:rgba(232,149,43,.95);color:#1a1208;font-weight:700;border-radius:10px;padding:9px 11px;font-size:14px}
+  #hint.on{display:block}
+  #hint button{margin:4px 0 0 8px;padding:6px 10px;font-size:13px;border-radius:8px;background:#1a1208;color:#fff;border:0}
+  #stat{display:none;margin-top:8px;background:var(--card);border:1px solid #2a8fd6;border-radius:12px;padding:8px 10px;font:600 14px ui-monospace,Menlo,monospace;gap:6px 12px;flex-wrap:wrap;align-items:center}
+  #stat.on{display:flex}
+  #stat b{color:var(--acc)}
+  .conf{padding:2px 8px;border-radius:7px;background:var(--ok);color:#04120a}
+  .conf.mid{background:#e8c24a;color:#1a1208} .conf.low{background:var(--bad);color:#fff}
+
+  /* finestres */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+  .modal.on{display:flex}
+  .modal .box{width:100%;max-width:640px;max-height:86vh;overflow:auto;background:#101921;border-top:2px solid var(--warn);border-radius:16px 16px 0 0;padding:14px 14px 22px}
+  .modal h3{margin:0 0 6px;font-size:17px;color:var(--warn)}
+  .opts{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+  .opts button{text-align:left;display:flex;justify-content:space-between;gap:8px;font-size:16px;padding:14px}
+  .opts button span{color:var(--acc);font:600 13px ui-monospace,Menlo,monospace;white-space:nowrap}
+  .list{max-height:46vh;overflow:auto;border:1px solid #23343f;border-radius:10px;margin-top:8px}
+  .item{display:flex;align-items:center;gap:8px;padding:11px 12px;border-top:1px solid #1c2a35}
+  .item:first-child{border-top:0}
+  .item .k{flex:1;min-width:0} .item .k small{display:block;color:var(--mut);font-size:11.5px}
+  .item .d{font:600 12px ui-monospace,Menlo,monospace;color:var(--acc);white-space:nowrap}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:#14222c;border:1px solid var(--ok);border-radius:10px;padding:9px 14px;font-weight:600;display:none;max-width:90vw;text-align:center}
   #toast.on{display:block}
 </style>
 </head>
 <body>
+<header>
+  <button data-tab="gps" class="on">🧭 GPS</button>
+  <button data-tab="llocs">📍 Llocs</button>
+  <button data-tab="proves">🔧 Proves</button>
+</header>
 <main>
-  <h1>GPS Cova</h1>
-  <div class="sub" id="dev">Prova de sensors</div>
 
+<!-- ===================== GPS ===================== -->
+<section class="tab on" id="t-gps">
+  <div class="card" id="noPol" style="display:none">
+    <h2>Falten les dades de la cova</h2>
+    <p class="note" style="margin-top:0">Aquesta versió de l'app no porta la poligonal. Descarrega la darrera versió.</p>
+  </div>
+
+  <div id="mapWrap" style="display:none">
+    <canvas id="map"></canvas>
+    <div id="hint"></div>
+    <div class="mapbtns">
+      <button id="bFol" title="Seguir">◎</button>
+      <button id="bZi">+</button>
+      <button id="bZo">−</button>
+      <button id="bFit" title="Veure-ho tot">⤢</button>
+      <button id="bTopo" title="Topo">🗺</button>
+      <button id="bPolT" title="Poligonal">〰</button>
+    </div>
+  </div>
+  <div id="stat"></div>
+
+  <div class="card" id="startForm" style="display:none">
+    <h2>Començar</h2>
+    <label>Punt d'inici</label>
+    <select id="fFrom"></select>
+    <div class="btns g1"><button id="bTapStart">Triar al mapa</button></div>
+    <label>Destí (opcional)</label>
+    <select id="fDest"></select>
+    <label>Com portes el mòbil</label>
+    <select id="fCarry">
+      <option value="butxaca">A la butxaca, l'arnès o la motxilla</option>
+      <option value="ma">A la mà, pla i apuntant endavant</option>
+    </select>
+    <label>Llargada de passa (m)</label>
+    <input id="fStep" type="number" inputmode="decimal" step="0.05" min="0.3" max="1.2">
+    <p class="note">Referència per a una persona d'1,70 m: 0,65 m dins la cova. L'app l'ajusta sola entre un 80% i un 115%.</p>
+    <div class="err" id="fErr"></div>
+    <button class="big pri" id="bGo">Començar</button>
+  </div>
+
+  <div class="card" id="runCtl" style="display:none">
+    <button class="big ok" id="bHere" style="margin-top:0">📍 Sóc aquí (tocar la topo)</button>
+    <div class="btns g3">
+      <button id="bPD">Pou ▼</button>
+      <button id="bPU">Pou ▲</button>
+      <button id="bCr">Gatejar</button>
+    </div>
+    <div class="btns g3">
+      <button id="bPa">Pausa</button>
+      <button id="bBuzz">Avís de prova</button>
+      <button id="bStop" class="stop">Acabar</button>
+    </div>
+    <p class="note">Amb la pantalla apagada continua comptant. Quan vibri o soni, desbloqueja i confirma on ets: com més confirmacions, més precís.</p>
+  </div>
+</section>
+
+<!-- ===================== LLOCS ===================== -->
+<section class="tab" id="t-llocs">
+  <div class="card">
+    <h2>Llocs coneguts</h2>
+    <p class="note" style="margin-top:0">Serveixen per confirmar on ets. Els més útils: bases i capçaleres de pou, sales i cruïlles.</p>
+    <div class="btns g1"><button class="pri" id="bAddPl">+ Afegir lloc (tocar al mapa)</button></div>
+    <div class="btns"><button id="bExpPl">Exportar llocs</button><button id="bImpPl">Importar llocs</button></div>
+    <div class="list" id="plList"></div>
+  </div>
+  <div class="card">
+    <h2>Dades de la cova</h2>
+    <div id="polInfo" class="note" style="margin-top:0"></div>
+
+  </div>
+</section>
+
+<!-- ===================== PROVES ===================== -->
+<section class="tab" id="t-proves">
+  <div class="sub" id="dev">Prova de sensors</div>
   <section class="card">
     <h2><span class="n">1</span>Preparar el mòbil</h2>
     <div id="sens"></div>
@@ -63,11 +176,10 @@
       <button id="bBatt">Treure límit de bateria</button>
     </div>
     <p class="note">Si el mòbil és Xiaomi, Samsung, Huawei o similar, obre també «Ajustos de l'app» › Bateria i posa-la «Sense restriccions».</p>
-    <div class="btns" style="grid-template-columns:1fr"><button id="bApp">Ajustos de l'app</button></div>
+    <div class="btns g1"><button id="bApp">Ajustos de l'app</button></div>
   </section>
-
   <section class="card">
-    <h2><span class="n">2</span>Gravació</h2>
+    <h2><span class="n">2</span>Gravació de sensors</h2>
     <input id="lbl" placeholder="On comences? Ex.: boca 0733" autocomplete="off">
     <button id="bRec" class="big pri">Començar a gravar</button>
     <div class="err" id="err"></div>
@@ -77,128 +189,627 @@
       <div class="chips" id="chips"></div>
     </div>
   </section>
-
   <section class="card">
     <h2><span class="n">3</span>Gravacions</h2>
+    <p class="note" style="margin-top:0">Les sessions de GPS també es graven aquí. Envia-les per poder ajustar el motor.</p>
     <div id="files"></div>
   </section>
-
-  <section class="card">
-    <h2>Prova d'avui</h2>
-    <ol>
-      <li>Dona els permisos i treu el límit de bateria (tot en verd).</li>
-      <li>Escriu on comences i prem «Començar a gravar».</li>
-      <li>Bloqueja la pantalla, posa't el mòbil a la butxaca i camina 10 minuts: gira a esquerra i dreta, para't una estona i, si pots, puja i baixa escales.</li>
-      <li>Desbloqueja: la durada i les passes han d'haver seguit pujant, i «Talls» ha de ser 0.</li>
-      <li>Prem «Aturar» i envia la gravació.</li>
-    </ol>
-  </section>
+</section>
 </main>
+
+<!-- finestra de confirmació -->
+<div class="modal" id="ask"><div class="box" id="askBox"></div></div>
+<!-- finestra general (llistes, formularis) -->
+<div class="modal" id="sheet"><div class="box" id="sheetBox"></div></div>
 <div id="toast"></div>
 
 <script>
 (function(){
-  // Fora de l'APK (per provar al navegador) fem servir dades simulades.
-  var B = window.GPS || {
-    _r:false,_t:0,
-    info:function(){return JSON.stringify({model:'Navegador',android:'-',sdk:0,version:'proves',sensors:{acc:'x',gyro:'x',mag:'x',rot:'x',grot:'x',baro:'',stepc:'x',stepd:'x'},permAct:false,permNotif:true,battOk:false,error:''});},
+'use strict';
+// =====================================================================
+// Pont amb l'app Android (GPS.xxx). Fora de l'APK, una simulació per provar.
+// =====================================================================
+var B = window.GPS || (function(){
+  var m={_r:false,_t:0,_steps:[],_files:{},
+    info:function(){return JSON.stringify({model:'Navegador',android:'-',sdk:0,version:'proves',sensors:{acc:'x',gyro:'x',mag:'x',rot:'x',grot:'x',baro:'',stepc:'x',stepd:'x'},permAct:true,permNotif:true,battOk:true,error:''});},
     askPerms:function(){},askBattery:function(){},appSettings:function(){},
-    start:function(){this._r=true;this._t=Date.now();return 'ok';},stop:function(){this._r=false;},mark:function(){},
-    status:function(){var d=Date.now()-this._t;return JSON.stringify(this._r?{rec:true,file:'gpscova_prova.csv.gz',dur:d,nA:d/20|0,stepsDet:d/600|0,stepsCnt:d/600|0,az:123.4,azAcc:12,gaz:118.2,magAcc:3,gaps:0,maxGap:0,bat0:80,bat:79,bytes:d*4,screenOffs:1}:{rec:false});},
-    list:function(){return JSON.stringify([{name:'gpscova_20261218_1130.csv.gz',size:1234567,mtime:Date.now(),active:this._r}]);},
-    share:function(){return 'ok';},del:function(){return true;}
+    start:function(){ if(!this._r){ this._r=true; this._t=Date.now(); this._steps=[]; } return 'ok'; },
+    stop:function(){ this._r=false; }, mark:function(t){ (window.__marks=window.__marks||[]).push(t); },
+    status:function(){var d=Date.now()-this._t;return JSON.stringify(this._r?{rec:true,file:'gpscova_prova.csv.gz',dur:d,nA:d/20|0,stepsDet:this._steps.length,stepsCnt:-1,az:123.4,azAcc:12,gaz:118.2,h:120,magAcc:3,gaps:0,maxGap:0,bat0:80,bat:79,bytes:d*4,screenOffs:0}:{rec:false});},
+    list:function(){return JSON.stringify([]);}, share:function(){return 'ok';}, del:function(){return true;},
+    steps:function(from){ if(!this._r) return '{"n":-1,"s":[]}'; return JSON.stringify({n:this._steps.length,s:this._steps.slice(from)}); },
+    setRemind:function(){}, confirmed:function(){}, est:function(){}, testBuzz:function(){},
+    pick:function(k){ var self=this; setTimeout(function(){ var d=window.__pick&&window.__pick[k]; if(d){ for(var f in d) self._files[f]=d[f]; window.onPicked(k,true,''); } else window.onPicked(k,false,''); },10); },
+    readFile:function(k){ if(this._files[k]) return this._files[k]; if(k==='poligonal'||k==='topo'){ try{ var x=new XMLHttpRequest(); x.open('GET','dades/'+k+'.json',false); x.send(); return x.responseText||''; }catch(e){ return ''; } } return ''; }, delFile:function(k){ if(k==='dades'){ delete this._files.poligonal; delete this._files.topo; } delete this._files[k]; return true; },
+    shareText:function(){ return 'ok'; }
   };
-  function $(id){ return document.getElementById(id); }
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-  function J(s){ try{ return JSON.parse(s); }catch(e){ return {}; } }
-  var _tt=null;
-  function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(function(){ e.classList.remove('on'); },2500); }
-  function fmtDur(ms){ var s=Math.floor(ms/1000), m=Math.floor(s/60), h=Math.floor(m/60); s%=60; m%=60; return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s; }
-  function fmtSize(b){ return b<1048576 ? Math.round(b/1024)+' kB' : (b/1048576).toFixed(1).replace('.',',')+' MB'; }
-  function num(v,d){ return v==null ? '—' : Number(v).toFixed(d).replace('.',','); }
+  window.__mock=m; return m;
+})();
 
-  // ---------- 1. sensors i permisos ----------
-  var SENS=[['acc','Acceleròmetre',1],['gyro','Giroscopi',0],['mag','Brúixola (magnetòmetre)',1],['rot','Orientació amb brúixola',0],['grot','Orientació amb giroscopi',0],['baro','Baròmetre (ajuda als pous)',0],['stepc','Comptador de passes',0],['stepd','Detector de passes',0]];
-  function renderInfo(){
-    var I=J(B.info()), S=I.sensors||{}, h='';
-    $('dev').textContent=(I.model||'')+' · Android '+(I.android||'?')+' · v'+(I.version||'?');
-    SENS.forEach(function(x){ var ok=!!S[x[0]];
-      h+='<div class="row"><div class="k">'+esc(x[1])+(ok?'<small>'+esc(S[x[0]])+'</small>':'')+'</div><span class="'+(ok?'yes':(x[2]?'no':'opt'))+'">'+(ok?'✓':'✗')+'</span></div>'; });
-    h+='<div class="row"><div class="k">Permís d\'activitat física<small>Cal per comptar passes</small></div><span class="'+(I.permAct?'yes':'no')+'">'+(I.permAct?'✓':'✗')+'</span></div>';
-    h+='<div class="row"><div class="k">Permís de notificacions<small>Avís fix mentre grava</small></div><span class="'+(I.permNotif?'yes':'opt')+'">'+(I.permNotif?'✓':'✗')+'</span></div>';
-    h+='<div class="row"><div class="k">Bateria sense límit<small>Perquè Android no l\'aturi amb la pantalla apagada</small></div><span class="'+(I.battOk?'yes':'no')+'">'+(I.battOk?'✓':'✗')+'</span></div>';
-    $('sens').innerHTML=h;
-    $('bPerm').disabled=!!(I.permAct&&I.permNotif);
-    $('bBatt').disabled=!!I.battOk;
-    $('err').textContent=I.error||'';
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function J(s){ try{ return JSON.parse(s); }catch(e){ return null; } }
+function LSget(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
+function LSset(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+var _tt=null;
+function toast(t){ var e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(_tt); _tt=setTimeout(function(){ e.classList.remove('on'); },3000); }
+function fmtDur(ms){ var s=Math.floor(ms/1000), m=Math.floor(s/60), h=Math.floor(m/60); s%=60; m%=60; return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s; }
+function fmtSize(b){ return b<1048576 ? Math.round(b/1024)+' kB' : (b/1048576).toFixed(1).replace('.',',')+' MB'; }
+function fmtM(d){ return d<1000?Math.round(d)+' m':(d/1000).toFixed(2).replace('.',',')+' km'; }
+function num(v,d){ return v==null ? '—' : Number(v).toFixed(d).replace('.',','); }
+function uuid(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+// ---------- pestanyes ----------
+var TAB='gps';
+document.querySelector('header').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; showTab(b.dataset.tab); };
+function showTab(t){ TAB=t; document.querySelectorAll('header button').forEach(function(b){ b.classList.toggle('on',b.dataset.tab===t); });
+  document.querySelectorAll('section.tab').forEach(function(s){ s.classList.toggle('on',s.id==='t-'+t); });
+  if(t==='gps'){ resizeMap(); } if(t==='llocs') renderPlaces(); if(t==='proves'){ renderInfo(); renderFiles(); } }
+
+// =====================================================================
+// POLIGONAL I GRAF
+// =====================================================================
+var POL=null, GR=null;
+function loadPol(){
+  var txt=B.readFile('poligonal'); if(!txt){ POL=null; GR=null; return false; }
+  var d=J(txt); if(!d || d.format!=='gpscova-poligonal' || !Array.isArray(d.legs) || d.legs.length<6){ POL=null; GR=null; return false; }
+  POL=d; buildGraph(); return true;
+}
+var TOPO=null, TILES={}, NTILES=0, FRAME=0, SHOW={topo:LSget('gpscova:showTopo',true), pol:LSget('gpscova:showPol',true)};
+var DATA_BASE='dades/';
+function loadTopo(){
+  TOPO=null; TILES={}; NTILES=0;
+  var d=J(B.readFile('topo')); if(!d||d.format!=='gpscova-topo'||!Array.isArray(d.maps)) return;
+  d.maps.forEach(function(m){ var a=m.affine, det=a[0]*a[4]-a[1]*a[3]; m.inv=[a[4]/det,-a[1]/det,-a[3]/det,a[0]/det]; m.k=Math.sqrt(Math.abs(det)); });
+  TOPO=d;
+}
+function getTile(m,z,x,y){
+  var key=m.id+'/'+z+'/'+x+'/'+y, t=TILES[key];
+  if(!t){ var img=new Image(); t=TILES[key]={img:img,ok:false,bad:false,used:FRAME}; NTILES++;
+    img.onload=function(){ t.ok=true; dirty=true; }; img.onerror=function(){ t.bad=true; };
+    img.src=DATA_BASE+m.dir+z+'/'+x+'/'+y+'.png';
+    if(NTILES>700){ var ks=Object.keys(TILES).sort(function(p,q){ return TILES[p].used-TILES[q].used; }); for(var i=0;i<250;i++){ delete TILES[ks[i]]; } NTILES=Object.keys(TILES).length; } }
+  t.used=FRAME; return t;
+}
+function drawTopo(){
+  if(!TOPO||!SHOW.topo) return;
+  FRAME++;
+  TOPO.maps.forEach(function(m){
+    var a=m.affine, iv=m.inv, s=V.s;
+    var z=Math.max(0,Math.min(m.maxZ,Math.ceil(m.maxZ+Math.log2(s*DPR/m.k))));
+    var sc=Math.pow(2,m.maxZ-z);
+    var cs=[[0,0],[CW,0],[0,CH],[CW,CH]].map(function(p){ var x=V.cx+(p[0]-CW/2)/s, y=V.cy-(p[1]-CH/2)/s; return [(a[0]*x+a[1]*y+a[2])/sc,(a[3]*x+a[4]*y+a[5])/sc]; });
+    var mu=Math.min(cs[0][0],cs[1][0],cs[2][0],cs[3][0]), Mu=Math.max(cs[0][0],cs[1][0],cs[2][0],cs[3][0]);
+    var mv=Math.min(cs[0][1],cs[1][1],cs[2][1],cs[3][1]), Mv=Math.max(cs[0][1],cs[1][1],cs[2][1],cs[3][1]);
+    var nx=Math.ceil(m.w/sc/256), ny=Math.ceil(m.h/sc/256);
+    var x0=Math.max(0,Math.floor(mu/256)), x1=Math.min(nx-1,Math.floor(Mu/256)), y0=Math.max(0,Math.floor(mv/256)), y1=Math.min(ny-1,Math.floor(Mv/256));
+    if(x1<x0||y1<y0||(x1-x0+1)*(y1-y0+1)>200) return;
+    var A=s*iv[0]*sc, C=s*iv[1]*sc, Bv=-s*iv[2]*sc, D=-s*iv[3]*sc;
+    var E=CW/2+s*(-iv[0]*a[2]-iv[1]*a[5]-V.cx), F=CH/2-s*(-iv[2]*a[2]-iv[3]*a[5]-V.cy);
+    ctx.setTransform(DPR*A,DPR*Bv,DPR*C,DPR*D,DPR*E,DPR*F);
+    for(var tx=x0;tx<=x1;tx++) for(var ty=y0;ty<=y1;ty++){ var t=getTile(m,z,tx,ty); if(t.ok) ctx.drawImage(t.img,tx*256,ty*256,t.img.width+0.6,t.img.height+0.6); }
+  });
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+function buildGraph(){
+  var flat=POL.legs, n=Math.floor(flat.length/3), Q=10, keyOf=new Map(), vid=new Int32Array(n), X=[],Y=[],Z=[],SY=[];
+  for(var i=0;i<n;i++){
+    var k=Math.round(flat[i*3]*Q)+','+Math.round(flat[i*3+1]*Q)+','+Math.round(flat[i*3+2]*Q), id=keyOf.get(k);
+    if(id===undefined){ id=X.length; keyOf.set(k,id); X.push(flat[i*3]); Y.push(flat[i*3+1]); Z.push(flat[i*3+2]); SY.push(POL.sys?(POL.sys[i>>1]||0):0); }
+    vid[i]=id;
   }
-  $('bPerm').onclick=function(){ B.askPerms(); };
-  $('bBatt').onclick=function(){ B.askBattery(); };
-  $('bApp').onclick=function(){ B.appSettings(); };
-
-  // ---------- 2. gravació ----------
-  var REC=false, prev=null;
-  $('bRec').onclick=function(){
-    if(!REC){ var r=B.start($('lbl').value||''); if(r!=='ok'){ $('err').textContent=r; return; } toast('Gravació iniciada'); setTimeout(tick,600); }
-    else { if(!stopArm){ stopArm=true; $('bRec').textContent='Segur? Torna a prémer'; setTimeout(function(){ stopArm=false; paint(); },3000); return; }
-      stopArm=false; B.stop(); toast('Gravació aturada'); setTimeout(function(){ tick(); renderFiles(); },800); }
-  };
-  var stopArm=false, lastS={};
-  function stat(label,val,cls){ return '<div class="stat'+(cls?' '+cls:'')+'"><b>'+val+'</b><span>'+label+'</span></div>'; }
-  function paint(){
-    var s=lastS; REC=!!s.rec;
-    $('bRec').className='big '+(REC?'stop':'pri');
-    if(!stopArm) $('bRec').textContent=REC?'Aturar':'Començar a gravar';
-    $('lbl').disabled=REC;
-    $('marks').style.display=REC?'':'none';
-    if(!REC){ $('live').innerHTML=''; return; }
-    var hz='—';
-    if(prev && s.dur>prev.dur){ hz=Math.round((s.nA-prev.nA)*1000/(s.dur-prev.dur)); }
-    var steps=s.stepsCnt>=0?s.stepsCnt:s.stepsDet;
-    var h='';
-    h+=stat('Durada',fmtDur(s.dur||0));
-    h+=stat('Passes'+(s.stepsCnt>=0?' (detector: '+(s.stepsDet||0)+')':''),steps||0);
-    h+=stat('Rumb brúixola'+(s.azAcc!=null?' · ±'+Math.round(s.azAcc)+'°':''),s.az!=null?Math.round(s.az)+'°':'—');
-    h+=stat('Rumb giroscopi',s.gaz!=null?Math.round(s.gaz)+'°':'—');
-    h+=stat('Pressió (hPa)',num(s.p,1));
-    h+=stat('Desnivell (m)',s.dz!=null?(s.dz>0?'+':'')+num(s.dz,1):'—');
-    h+=stat('Acceleròmetre (Hz)',hz);
-    h+=stat('Talls'+(s.maxGap?' · màx '+(s.maxGap/1000).toFixed(1)+' s':''),s.gaps||0,(s.gaps?'bad':'good'));
-    h+=stat('Bateria',s.bat>=0?(s.bat0>=0&&s.bat0!==s.bat?s.bat0+' → ':'')+s.bat+'%':'—');
-    h+=stat('Mida',fmtSize(s.bytes||0));
-    $('live').innerHTML=h;
+  var N=X.length, adj=new Array(N); for(var a=0;a<N;a++) adj[a]=[];
+  function link(a,b){ if(a===b) return; if(adj[a].indexOf(b)>=0) return; adj[a].push(b); adj[b].push(a); }
+  for(var j=0;j+1<n;j+=2) link(vid[j],vid[j+1]);
+  GR={N:N,n:n,adj:adj,vid:vid,X:X,Y:Y,Z:Z,SY:SY,pits:null,comp:null};
+  (POL.junctions||[]).forEach(function(Jn){ var a=nearNode(Jn[0],Jn[1],Jn[2],0.3), b=nearNode(Jn[3],Jn[4],Jn[5],0.3); if(a>=0&&b>=0) link(a,b); });
+  // components connexos
+  var comp=new Int32Array(N).fill(-1), c=0;
+  for(var s=0;s<N;s++){ if(comp[s]>=0) continue; var st=[s]; comp[s]=c; while(st.length){ var u=st.pop(); for(var q=0;q<adj[u].length;q++){ var w=adj[u][q]; if(comp[w]<0){ comp[w]=c; st.push(w); } } } c++; }
+  GR.comp=comp;
+  var minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9; for(var t=0;t<N;t++){ if(X[t]<minx)minx=X[t]; if(X[t]>maxx)maxx=X[t]; if(Y[t]<miny)miny=Y[t]; if(Y[t]>maxy)maxy=Y[t]; }
+  GR.bb=[minx,miny,maxx,maxy];
+}
+function nearNode(x,y,z,maxd){ var g=GR, best=-1, bd=maxd*maxd; for(var q=0;q<g.N;q++){ var dx=g.X[q]-x, dy=g.Y[q]-y, dz=g.Z[q]-z, d=dx*dx+dy*dy+dz*dz; if(d<bd){ bd=d; best=q; } } return best; }
+function nodeFor(p){ var nd=nearNode(p.x,p.y,p.z,8); return nd>=0?nd:nearNode(p.x,p.y,p.z,1e9); }
+function L3(a,b){ var g=GR; return Math.hypot(g.X[a]-g.X[b],g.Y[a]-g.Y[b],g.Z[a]-g.Z[b]); }
+function hd(a,b){ var g=GR; return (Math.atan2(g.X[b]-g.X[a],g.Y[b]-g.Y[a])*180/Math.PI+360)%360; }
+function steep(a,b){ var l=L3(a,b); return l>1.5 && Math.abs(GR.Z[b]-GR.Z[a])/l>0.6; }
+function adiff(a,b){ var d=(a-b)%360; if(d<-180) d+=360; else if(d>=180) d-=360; return d; }
+function pitChains(){
+  if(GR.pits) return GR.pits;
+  var P0={}, g=GR;
+  for(var u=0;u<g.N;u++) for(var t=0;t<g.adj[u].length;t++){ var v=g.adj[u][t]; if(!steep(u,v)) continue;
+    var ch=[u,v], prev=u, cur=v;
+    for(var s=0;s<40;s++){ var nx=g.adj[cur].filter(function(w){ return w!==prev && steep(cur,w); }); if(nx.length!==1) break; prev=cur; cur=nx[0]; ch.push(cur); }
+    if(Math.abs(g.Z[ch[ch.length-1]]-g.Z[ch[0]])>=8) (P0[u]=P0[u]||[]).push(ch);
   }
-  function tick(){
-    var s=J(B.status());
-    if(lastS.rec && s.rec) prev=lastS; else prev=null;
-    var was=REC; lastS=s; paint();
-    if(was!==!!s.rec) renderFiles();
+  GR.pits=P0; return P0;
+}
+function dijkstra(src){
+  var g=GR, dist=new Float64Array(g.N).fill(Infinity), prev=new Int32Array(g.N).fill(-1), h=[];
+  function push(d,v){ h.push([d,v]); var i=h.length-1; while(i>0){ var p=(i-1)>>1; if(h[p][0]<=h[i][0]) break; var t=h[p]; h[p]=h[i]; h[i]=t; i=p; } }
+  function pop(){ var top=h[0], last=h.pop(); if(h.length){ h[0]=last; var i=0; for(;;){ var l=2*i+1,r=l+1,m=i; if(l<h.length&&h[l][0]<h[m][0])m=l; if(r<h.length&&h[r][0]<h[m][0])m=r; if(m===i)break; var t=h[m]; h[m]=h[i]; h[i]=t; i=m; } } return top; }
+  dist[src]=0; push(0,src);
+  while(h.length){ var it=pop(), d=it[0], u=it[1]; if(d>dist[u]) continue; var A=g.adj[u]; for(var k=0;k<A.length;k++){ var v=A[k], nd=d+L3(u,v); if(nd<dist[v]){ dist[v]=nd; prev[v]=u; push(nd,v); } } }
+  return {dist:dist,prev:prev};
+}
+
+// =====================================================================
+// LLOCS
+// =====================================================================
+var KINDS=[['sala','Sala'],['pou_base','Base de pou'],['pou_cap','Capçalera de pou'],['cruilla','Cruïlla'],['estacio','Estació'],['altre','Altre']];
+function kindName(k){ if(k==='boca') return 'Boca'; for(var i=0;i<KINDS.length;i++) if(KINDS[i][0]===k) return KINDS[i][1]; return k||''; }
+var PL=LSget('gpscova:places',[]);
+function savePL(){ LSset('gpscova:places',PL); }
+function entsAsPlaces(){ return POL?(POL.ents||[]).map(function(e,i){ return {id:'ent'+i,name:e.name,kind:'boca',x:e.x,y:e.y,z:e.z,builtin:true}; }):[]; }
+function allPlaces(){ return entsAsPlaces().concat(PL); }
+function placeById(id){ var a=allPlaces(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
+
+// =====================================================================
+// FILTRE DE PARTÍCULES
+// =====================================================================
+var NP=500, P=[], ROUTE=null, ROUTE_ON=false;
+function rnd(){ return Math.random(); }
+function gauss(){ var u=1-rnd(), v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function initBias(){ return (S&&S.carry==='ma'&&rnd()<0.85) ? gauss()*12 : rnd()*360; }
+function firstNext(node){ if(ROUTE_ON && ROUTE && ROUTE.next[node]!==undefined) return ROUTE.next[node]; var A=GR.adj[node]; return A.length?A[Math.floor(rnd()*A.length)]:node; }
+function sampleW(arr){ var t=rnd(), c=0; for(var i=0;i<arr.length;i++){ c+=arr[i].w; if(c>=t) return arr[i]; } return arr[arr.length-1]; }
+function resetAt(node, keep, biases){
+  var old=P; P=[];
+  for(var i=0;i<NP;i++){
+    var o=(keep&&old.length)?sampleW(old):null, b;
+    if(o) b=o.b+gauss()*2; else if(biases&&biases.length) b=biases[Math.floor(rnd()*biases.length)]+gauss()*3; else b=initBias();
+    P.push({u:node,v:firstNext(node),s:0,k:o?o.k:0.8+rnd()*0.35,b:b,w:1/NP,ch:null});
   }
-  setInterval(tick,1000);
+}
+function choose(u,v,hm,b,sig){
+  var A=GR.adj[v], c=[], ws=[], tot=0, i;
+  for(i=0;i<A.length;i++) if(A[i]!==u) c.push(A[i]);
+  if(!c.length) c=[u];
+  for(var j=0;j<c.length;j++){ var w=c[j], f;
+    if(steep(v,w) && Math.abs(GR.Z[w]-GR.Z[v])>3) f=0.01;
+    else { var da=adiff(hm-b,hd(v,w)); f=Math.exp(-da*da/(2*sig*sig))+0.05; }
+    if(ROUTE_ON && ROUTE && ROUTE.next[v]===w) f*=8;
+    ws.push(f); tot+=f; }
+  var t=rnd()*tot; for(var q=0;q<c.length;q++){ t-=ws[q]; if(t<=0) return c[q]; } return c[c.length-1];
+}
+function ppos(p){ var l=L3(p.u,p.v), f=l>0?Math.min(1,p.s/l):0; return [GR.X[p.u]+(GR.X[p.v]-GR.X[p.u])*f, GR.Y[p.u]+(GR.Y[p.v]-GR.Y[p.u])*f, GR.Z[p.u]+(GR.Z[p.v]-GR.Z[p.u])*f]; }
+function normalize(){
+  var sw=0,i; for(i=0;i<P.length;i++) sw+=P[i].w;
+  if(!(sw>0)){ for(i=0;i<P.length;i++) P[i].w=1/P.length; return; }
+  var e=0; for(i=0;i<P.length;i++){ P[i].w/=sw; e+=P[i].w*P[i].w; }
+  if(1/e<NP/2){ var cs=[],c=0; for(i=0;i<P.length;i++){ c+=P[i].w; cs.push(c); } var st=1/NP, u0=rnd()*st, j=0, NPn=[];
+    for(i=0;i<NP;i++){ var t=u0+i*st; while(j<P.length-1 && cs[j]<t) j++; var q=P[j]; NPn.push({u:q.u,v:q.v,s:q.s,k:Math.min(1.15,Math.max(0.75,q.k+gauss()*0.01)),b:q.b+gauss()*0.7,w:1/NP,ch:q.ch}); }
+    P=NPn; }
+}
+function pfStep(hm,L){
+  var sig=S.crawl?60:40, sigW=S.crawl?55:30;
+  for(var i=0;i<P.length;i++){ var p=P[i], d=L*p.k, guard=0;
+    while(guard++<60){ var l=L3(p.u,p.v), rem=l-p.s; if(d<rem){ p.s+=d; break; } d-=rem; var w=choose(p.u,p.v,hm,p.b,sig); p.u=p.v; p.v=w; p.s=0; }
+    var f; if(steep(p.u,p.v)) f=0.4; else { var da=adiff(hm-p.b,hd(p.u,p.v)); f=0.85*Math.exp(-da*da/(2*sigW*sigW))+0.15; }
+    p.w*=Math.sqrt(f); }
+  normalize();
+}
+function nearPits(p){ var ch=pitChains(), seen={}, h=[[0,p.v],[0,p.u]], out=[];
+  while(h.length){ h.sort(function(a,b){ return a[0]-b[0]; }); var it=h.shift(), d=it[0], nd=it[1]; if(seen[nd]||d>20) continue; seen[nd]=1; if(ch[nd]) out=out.concat(ch[nd]); var A=GR.adj[nd]; for(var k=0;k<A.length;k++) h.push([d+L3(nd,A[k]),A[k]]); }
+  return out; }
+function pitStart(dir){
+  for(var i=0;i<P.length;i++){ var p=P[i], cs=nearPits(p).filter(function(c){ var dz=GR.Z[c[c.length-1]]-GR.Z[c[0]]; return dir==='down'?dz<0:dz>0; });
+    if(cs.length){ var on=cs.filter(function(c){ return ROUTE_ON && ROUTE && ROUTE.next[c[0]]===c[1]; }); p.ch=(on.length&&rnd()<0.9)?on[Math.floor(rnd()*on.length)]:cs[Math.floor(rnd()*cs.length)]; }
+    else { p.ch=null; p.w*=0.05; } }
+  normalize(); }
+function pitEnd(){ for(var i=0;i<P.length;i++){ var p=P[i]; if(p.ch){ var c=p.ch; p.u=c[c.length-2]; p.v=c[c.length-1]; p.s=L3(p.u,p.v); p.ch=null; } } }
+function estimate(){
+  var cells={}, best=null;
+  for(var i=0;i<P.length;i++){ var p=P[i], x=ppos(p), key=Math.floor(x[0]/12)+','+Math.floor(x[1]/12)+','+Math.floor(x[2]/8), c=cells[key]||(cells[key]={w:0,bi:i,bw:0});
+    c.w+=p.w; if(p.w>c.bw){ c.bw=p.w; c.bi=i; } if(!best||c.w>best.w) best=c; }
+  var bp=P[best.bi], pos3=ppos(bp); return {x:pos3[0],y:pos3[1],z:pos3[2],conf:best.w,u:bp.u,v:bp.v};
+}
 
-  // marques
-  var CHIPS=['Parat','Giro esquerra','Giro dreta','Pujo','Baixo','Inici pou ▼','Base pou','Inici pou ▲','Cap de pou','Gatera','Fi gatera','Cruïlla','Arribat'];
-  $('chips').innerHTML=CHIPS.map(function(c){ return '<button data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('');
-  $('chips').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; B.mark(b.dataset.c); toast('Marca: '+b.dataset.c); };
-  $('bMark').onclick=function(){ var t=$('mTxt').value.trim(); if(!t) return; B.mark(t); $('mTxt').value=''; toast('Marca: '+t); };
-
-  // ---------- 3. gravacions ----------
-  var delArm=null;
-  function renderFiles(){
-    var L=J(B.list()); if(!Array.isArray(L)) L=[];
-    if(!L.length){ $('files').innerHTML='<p class="note" style="margin:0">Encara no hi ha gravacions.</p>'; return; }
-    $('files').innerHTML=L.map(function(f){ var d=new Date(f.mtime);
-      return '<div class="file"><div class="k">'+esc(f.name)+'<small>'+d.toLocaleDateString('ca-ES')+' '+d.toTimeString().slice(0,5)+' · '+fmtSize(f.size)+(f.active?' · gravant':'')+'</small></div>'+
-        (f.active?'':'<button class="sm pri" data-sh="'+esc(f.name)+'">Enviar</button><button class="sm" data-dl="'+esc(f.name)+'">'+(delArm===f.name?'Segur?':'Esborrar')+'</button>')+'</div>'; }).join('');
+// =====================================================================
+// SESSIÓ DE GPS
+// =====================================================================
+var S=null;
+function saveS(){ if(!S){ LSset('gpscova:session',null); return; }
+  var c={}; for(var k in S) if(k!=='trail') c[k]=S[k];
+  c.trail=S.trail.slice(-1500); c.biases=P.slice(0,80).map(function(p){ return Math.round(p.b*10)/10; });
+  LSset('gpscova:session',c); }
+function buildRoute(startNode,dest){
+  ROUTE=null; ROUTE_ON=false; if(!dest) return null;
+  var dn=nodeFor(dest), r=dijkstra(startNode);
+  if(!isFinite(r.dist[dn])) return null;
+  var path=[], u=dn; while(u!==-1){ path.push(u); if(u===startNode) break; u=r.prev[u]; } path.reverse();
+  var next={}, cum=[0]; for(var i=0;i<path.length-1;i++){ next[path[i]]=path[i+1]; cum.push(cum[i]+L3(path[i],path[i+1])); }
+  var rplaces=[]; allPlaces().forEach(function(pl){ if(pl.id===dest.id){ rplaces.push({id:pl.id,at:cum[cum.length-1],done:false}); return; }
+    var bi=-1, bd=144; for(var j=0;j<path.length;j++){ var q=path[j], d2=(GR.X[q]-pl.x)*(GR.X[q]-pl.x)+(GR.Y[q]-pl.y)*(GR.Y[q]-pl.y)+(GR.Z[q]-pl.z)*(GR.Z[q]-pl.z); if(d2<bd){ bd=d2; bi=j; } }
+    if(bi>0) rplaces.push({id:pl.id,at:cum[bi],done:false}); });
+  rplaces.sort(function(a,b){ return a.at-b.at; });
+  ROUTE={path:path,next:next,cum:cum,total:cum[cum.length-1],places:rplaces}; ROUTE_ON=true; return ROUTE;
+}
+function beginGps(){
+  var fv=$('fFrom').value, dv=$('fDest').value, sl=parseFloat(String($('fStep').value).replace(',','.')), carry=$('fCarry').value;
+  if(!(sl>=0.3&&sl<=1.2)) sl=0.65;
+  LSset('gpscova:step',sl); LSset('gpscova:carry',carry);
+  var startNode, startName;
+  if(fv==='__map' && PICK.start!=null){ startNode=PICK.start; startName='Punt del mapa ('+Math.round(GR.Z[startNode]+(POL.z0||0))+' m)'; }
+  else { var p=placeById(fv); if(!p){ $('fErr').textContent='Tria el punt d\'inici.'; return; } startNode=nodeFor(p); startName=p.name; }
+  var dest=dv?placeById(dv):null;
+  var inf=J(B.info())||{};
+  if(inf.permAct===false||inf.permNotif===false){ B.askPerms(); $('fErr').textContent='Accepta els permisos i torna a prémer «Començar».'; return; }
+  if(inf.battOk===false){ B.askBattery(); $('fErr').textContent='Tria «Permet» (bateria sense límit) i torna a prémer «Començar».'; return; }
+  var st=J(B.status())||{}, wasRec=!!st.rec;
+  var r=B.start('GPS · '+startName); if(r!=='ok'){ $('fErr').textContent=r; return; }
+  S={t0:Date.now(),startNode:startNode,startName:startName,destId:dest?dest.id:null,destName:dest?dest.name:null,stepLen:sl,carry:carry,
+     idx:wasRec?null:0,skipOld:wasRec,nSteps:0,dist:0,sinceDist:0,lastConfT:Date.now(),snoozeUntil:0,lowT:0,offT:0,pit:null,crawl:false,paused:false,
+     est:null,trail:[],follow:true,nest:0,routeDone:[]};
+  buildRoute(startNode,dest);
+  resetAt(startNode,false);
+  B.setRemind(Math.round(200/sl),8);
+  B.mark('gps_start '+startName+(dest?' -> '+dest.name:'')+' passa '+sl+' '+carry);
+  PICK.start=null; $('fErr').textContent='';
+  refreshEst(true); saveS(); paintGps();
+  if(S.carry==='butxaca') toast('Camina normal: els primers metres serveixen per orientar-se');
+}
+function restoreGps(){
+  var c=LSget('gpscova:session',null); if(!c||!GR) return;
+  var st=J(B.status())||{}; if(!st.rec){ LSset('gpscova:session',null); return; }
+  S=c; S.trail=S.trail||[];
+  var dest=S.destId?placeById(S.destId):null; buildRoute(S.startNode,dest);
+  if(ROUTE && S.routeDone) ROUTE.places.forEach(function(rp){ if(S.routeDone.indexOf(rp.id)>=0) rp.done=true; });
+  if(S.routeOff) ROUTE_ON=false;
+  var node=S.est?nearNode(S.est.x,S.est.y,S.est.z,1e9):S.startNode;
+  resetAt(node,false,S.biases); S.lowT=0;
+  B.setRemind(Math.round(200/S.stepLen),8);
+}
+function pull(){
+  if(!S||!GR) return;
+  var r=J(B.steps(S.idx==null?999999:S.idx)); if(!r) return;
+  if(r.n<0){ if(Date.now()-S.t0>8000){ endGps(true); } return; }
+  if(S.idx==null){ S.idx=S.skipOld?r.n:0; return; }
+  var arr=r.s||[]; if(!arr.length) return;
+  for(var i=0;i<arr.length;i++){ var st=arr[i]; S.idx++; S.nSteps++;
+    if(st[1]==null || S.pit || S.paused) continue;
+    pfStep(st[1],S.stepLen); S.dist+=S.stepLen; S.sinceDist+=S.stepLen;
+    if(S.nSteps%4===0){ var e=estimate(); S.est=e; pushTrail(e); S.nest++; B.est(st[0]+','+e.x.toFixed(1)+','+e.y.toFixed(1)+','+e.z.toFixed(1)+','+Math.round(e.conf*100)); }
   }
-  $('files').onclick=function(e){ var b=e.target.closest('button'); if(!b) return;
-    if(b.dataset.sh){ var r=B.share(b.dataset.sh); if(r!=='ok') toast(r); }
-    if(b.dataset.dl){ if(delArm!==b.dataset.dl){ delArm=b.dataset.dl; renderFiles(); setTimeout(function(){ delArm=null; renderFiles(); },3000); return; }
-      delArm=null; B.del(b.dataset.dl); renderFiles(); toast('Esborrada'); }
-  };
+  refreshEst(false); saveS();
+}
+function pushTrail(e){ var t=S.trail, l=t[t.length-1]; if(!l || Math.hypot(l[0]-e.x,l[1]-e.y)>1.5) t.push([Math.round(e.x*10)/10,Math.round(e.y*10)/10]); if(t.length>3000) t.splice(0,t.length-3000); }
+function refreshEst(quiet){
+  if(!S||!P.length) return; var e=estimate(); S.est=e; pushTrail(e);
+  if(S.follow) centerOn(e.x,e.y);
+  dirty=true; status();
+  if(!quiet){ checkDeviation(e); checkReminders(e); }
+}
+function routeAlong(e){ if(!ROUTE) return null; var best=Infinity, bi=0; for(var i=0;i<ROUTE.path.length;i++){ var q=ROUTE.path[i], d=Math.hypot(GR.X[q]-e.x,GR.Y[q]-e.y,GR.Z[q]-e.z); if(d<best){ best=d; bi=i; } } return ROUTE.cum[bi]; }
+function checkDeviation(e){
+  if(!ROUTE_ON||!ROUTE) return; var best=Infinity;
+  for(var i=0;i<ROUTE.path.length;i+=2){ var q=ROUTE.path[i], d=Math.hypot(GR.X[q]-e.x,GR.Y[q]-e.y,GR.Z[q]-e.z); if(d<best) best=d; }
+  if(best>25){ S.offT=S.offT||Date.now(); if(Date.now()-S.offT>30000){ ROUTE_ON=false; S.routeOff=true; B.mark('deviated'); toast('Sembla que t\'has desviat de la ruta: mode lliure fins que confirmis'); S.offT=0; } } else S.offT=0;
+}
+function checkReminders(e){
+  if(!S||ASKING||S.paused||S.pit) return; var t=Date.now();
+  if(t<S.snoozeUntil) return;
+  if(ROUTE_ON && ROUTE && ROUTE.places.length){ var al=routeAlong(e);
+    for(var i=0;i<ROUTE.places.length;i++){ var rp=ROUTE.places[i]; if(rp.done) continue; if(al!=null && al>=rp.at-25){ rp.done=true; S.routeDone.push(rp.id); return ask('route',placeById(rp.id)); } } }
+  if(e.conf<0.35){ S.lowT=S.lowT||t; if(t-S.lowT>20000){ S.lowT=0; return ask('low'); } } else S.lowT=0;
+  if(S.sinceDist>200 || t-S.lastConfT>8*60000) return ask('time');
+}
+function nearestPlaces(k){ var e=S&&S.est; var arr=allPlaces().map(function(p){ return {p:p,d:e?Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z):0}; }); arr.sort(function(a,b){ return a.d-b.d; }); return k?arr.slice(0,k):arr; }
 
-  window.onResumeApp=function(){ renderInfo(); renderFiles(); tick(); };
-  window.onResumeApp();
+var ASKING=false;
+function ask(why,place){
+  if(!S) return; ASKING=true; B.mark('ask '+why);
+  var title=why==='pit'?'Confirma la base del pou':(why==='pitup'?'Confirma on has arribat':'Confirma on ets'),
+      sub=why==='low'?'La posició és poc segura.':(why==='time'?'Fa estona que no confirmes.':'');
+  var h='<h3>📍 '+esc(title)+'</h3>'+(sub?'<div class="note" style="margin-top:0">'+esc(sub)+'</div>':'');
+  if(why==='route' && place){ h+='<div style="margin:8px 0;font-size:16px">Ets a <b>'+esc(place.name)+'</b>?</div><div class="btns"><button class="ok" data-yes="1">Sí</button><button data-no="1">Encara no</button></div>'; }
+  else { h+='<div class="opts">'+nearestPlaces(4).map(function(o){ return '<button data-pid="'+esc(o.p.id)+'">'+esc(o.p.name)+'<span>'+fmtM(o.d)+'</span></button>'; }).join('')+'</div>'; }
+  h+='<div class="btns g3"><button data-other="1">Un altre…</button><button data-tap="1">Al mapa</button><button data-later="1">Ara no</button></div>';
+  $('askBox').innerHTML=h; $('ask').classList.add('on');
+  $('askBox').onclick=function(ev){ var b=ev.target.closest('button'); if(!b) return;
+    if(b.dataset.pid){ closeAsk(); confirmPlace(placeById(b.dataset.pid)); }
+    else if(b.dataset.yes){ closeAsk(); confirmPlace(place); }
+    else if(b.dataset.no){ if(place&&ROUTE){ ROUTE.places.forEach(function(x){ if(x.id===place.id){ x.done=false; x.at+=30; } }); S.routeDone=S.routeDone.filter(function(id){ return id!==place.id; }); } closeAsk(true); }
+    else if(b.dataset.other){ closeAsk(); openPick(); }
+    else if(b.dataset.tap){ closeAsk(); startTap('here'); }
+    else if(b.dataset.later){ B.mark('snooze'); closeAsk(true); } };
+}
+function closeAsk(snooze){ $('ask').classList.remove('on'); $('askBox').innerHTML=''; ASKING=false; if(S&&snooze) S.snoozeUntil=Date.now()+3*60000; }
+function confirmAt(node,label){
+  if(!S) return; var e=estimate(), err=Math.hypot(GR.X[node]-e.x,GR.Y[node]-e.y,GR.Z[node]-e.z);
+  B.mark('confirm '+label+' | '+GR.X[node].toFixed(1)+' '+GR.Y[node].toFixed(1)+' '+GR.Z[node].toFixed(1)+' | est '+e.x.toFixed(1)+' '+e.y.toFixed(1)+' '+e.z.toFixed(1)+' '+Math.round(e.conf*100)+'% | err '+err.toFixed(1));
+  if(ROUTE && !ROUTE_ON){ var on=ROUTE.path.some(function(q){ return q===node || L3(q,node)<15; }); if(on){ ROUTE_ON=true; S.routeOff=false; } }
+  resetAt(node,true); S.sinceDist=0; S.lastConfT=Date.now(); S.lowT=0; S.snoozeUntil=0;
+  if(ROUTE){ var al=null; for(var i=0;i<ROUTE.path.length;i++) if(ROUTE.path[i]===node){ al=ROUTE.cum[i]; break; } if(al!=null) ROUTE.places.forEach(function(rp){ if(rp.at<=al+5 && !rp.done){ rp.done=true; S.routeDone.push(rp.id); } }); }
+  B.confirmed(); refreshEst(true); saveS(); paintGps();
+  toast('Posició confirmada · error '+fmtM(err));
+}
+function confirmPlace(p){ if(!p) return; confirmAt(nodeFor(p),p.name); }
+function togglePit(dir){
+  if(!S) return;
+  if(!S.pit){ S.pit=dir; B.mark('pit_start '+dir); pitStart(dir); }
+  else { var was=S.pit; B.mark('pit_end '+was); pitEnd(); S.pit=null; refreshEst(true); ask(was==='down'?'pit':'pitup'); }
+  saveS(); paintGps();
+}
+function endGps(auto){
+  if(!S) return;
+  if(!auto){ B.mark('gps_end'); B.stop(); }
+  S=null; P=[]; ROUTE=null; ROUTE_ON=false; LSset('gpscova:session',null); closeAsk();
+  dirty=true; paintGps(); renderFiles();
+  toast(auto?'La gravació s\'ha aturat':'GPS aturat. La gravació és a «Proves».');
+}
+function status(){
+  var b=$('stat'); if(!S){ b.classList.remove('on'); return; }
+  var c=S.est?S.est.conf:0, cls=c>=0.6?'':(c>=0.35?'mid':'low'), m=Math.floor((Date.now()-S.t0)/60000);
+  var extra=''; if(ROUTE && S.est){ var al=routeAlong(S.est); if(al!=null) extra=' · <b>'+fmtM(Math.max(0,ROUTE.total-al))+'</b> al destí'; }
+  var z=S.est?Math.round(S.est.z+(POL.z0||0))+' m s.n.m.':'';
+  b.innerHTML='<span><b>'+fmtM(S.dist)+'</b> · '+m+' min'+extra+'</span><span>'+z+'</span><span>'+S.nSteps+' passes</span><span class="conf '+cls+'">'+Math.round(c*100)+'%</span>'+(S.pit?'<span class="conf mid">POU</span>':'')+(S.paused?'<span class="conf mid">PAUSA</span>':'');
+  b.classList.add('on');
+}
+function openPick(){
+  var h='<h3>📍 Sóc a…</h3><input id="pq" placeholder="Cercar…" autocomplete="off"><div class="list" id="pl"></div><div class="btns"><button id="pTap">Tocar al mapa</button><button id="pX">Tancar</button></div>';
+  $('sheetBox').innerHTML=h; $('sheet').classList.add('on');
+  function draw(q){ q=(q||'').toLowerCase(); $('pl').innerHTML=nearestPlaces(0).filter(function(o){ return !q||o.p.name.toLowerCase().indexOf(q)>=0; }).slice(0,80).map(function(o){ return '<div class="item" data-pid="'+esc(o.p.id)+'"><div class="k">'+esc(o.p.name)+'<small>'+esc(kindName(o.p.kind))+'</small></div>'+(S&&S.est?'<div class="d">'+fmtM(o.d)+'</div>':'')+'</div>'; }).join('')||'<div class="item"><div class="k">Cap lloc</div></div>'; }
+  draw(''); $('pq').oninput=function(){ draw(this.value); };
+  $('pl').onclick=function(ev){ var it=ev.target.closest('[data-pid]'); if(!it) return; closeSheet(); confirmPlace(placeById(it.dataset.pid)); };
+  $('pTap').onclick=function(){ closeSheet(); startTap('here'); };
+  $('pX').onclick=closeSheet;
+}
+function closeSheet(){ $('sheet').classList.remove('on'); $('sheetBox').innerHTML=''; }
+
+// ---------- pantalla GPS ----------
+function fillSelects(){
+  var P0=allPlaces().slice().sort(function(a,b){ return (a.kind==='boca'?0:1)-(b.kind==='boca'?0:1) || a.name.localeCompare(b.name); });
+  var cur=$('fFrom').value, curD=$('fDest').value;
+  $('fFrom').innerHTML=(PICK.start!=null?'<option value="__map">Punt del mapa ('+Math.round(GR.Z[PICK.start]+(POL.z0||0))+' m)</option>':'<option value="">— Tria —</option>')+P0.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(kindName(p.kind))+'</option>'; }).join('');
+  $('fDest').innerHTML='<option value="">Sense destí (mode lliure)</option>'+P0.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(kindName(p.kind))+'</option>'; }).join('');
+  if(PICK.start!=null) $('fFrom').value='__map'; else if(cur) $('fFrom').value=cur;
+  if(curD) $('fDest').value=curD;
+}
+function paintGps(){
+  var has=!!GR;
+  $('noPol').style.display=has?'none':'';
+  $('mapWrap').style.display=has?'':'none';
+  $('startForm').style.display=has&&!S?'':'none';
+  $('runCtl').style.display=has&&S?'':'none';
+  $('mapWrap').classList.toggle('run',!!S);
+  if(has&&!S) fillSelects();
+  if(S){
+    $('bPD').textContent=S.pit==='down'?'Fi del pou':'Pou ▼'; $('bPD').className=S.pit==='down'?'on':'';
+    $('bPU').textContent=S.pit==='up'?'Fi del pou':'Pou ▲'; $('bPU').className=S.pit==='up'?'on':'';
+    $('bCr').textContent=S.crawl?'Fi gatejar':'Gatejar'; $('bCr').className=S.crawl?'on':'';
+    $('bPa').textContent=S.paused?'Continuar':'Pausa'; $('bPa').className=S.paused?'on':'';
+    $('bFol').classList.toggle('on',!!S.follow);
+  }
+  status(); resizeMap();
+}
+$('fStep').value=LSget('gpscova:step',0.65); $('fCarry').value=LSget('gpscova:carry','butxaca');
+$('bGo').onclick=beginGps;
+$('bTapStart').onclick=function(){ startTap('start'); };
+$('bHere').onclick=function(){ startTap('here'); };
+$('bPD').onclick=function(){ if(!S.pit||S.pit==='down') togglePit('down'); };
+$('bPU').onclick=function(){ if(!S.pit||S.pit==='up') togglePit('up'); };
+$('bCr').onclick=function(){ S.crawl=!S.crawl; B.mark(S.crawl?'crawl_start':'crawl_end'); saveS(); paintGps(); };
+$('bPa').onclick=function(){ S.paused=!S.paused; B.mark(S.paused?'pause':'resume'); saveS(); paintGps(); };
+$('bBuzz').onclick=function(){ B.testBuzz(); };
+var stopArm=false;
+$('bStop').onclick=function(){ if(!stopArm){ stopArm=true; $('bStop').textContent='Segur?'; setTimeout(function(){ stopArm=false; if(S) $('bStop').textContent='Acabar'; },3000); return; } stopArm=false; $('bStop').textContent='Acabar'; endGps(false); };
+
+
+// =====================================================================
+// MAPA (planta)
+// =====================================================================
+var cv=$('map'), ctx=cv.getContext('2d'), V={cx:0,cy:0,s:0.3}, dirty=true, CW=300, CH=300, DPR=1;
+var PICK={mode:null,start:null,place:null};
+function resizeMap(){ var r=cv.getBoundingClientRect(); if(!r.width) return; DPR=window.devicePixelRatio||1; CW=r.width; CH=r.height; cv.width=Math.round(CW*DPR); cv.height=Math.round(CH*DPR); dirty=true; }
+window.addEventListener('resize',resizeMap);
+function fitAll(){ if(!GR) return; var b=GR.bb; V.cx=(b[0]+b[2])/2; V.cy=(b[1]+b[3])/2; V.s=Math.min(CW/Math.max(50,b[2]-b[0]),CH/Math.max(50,b[3]-b[1]))*0.92; dirty=true; }
+function centerOn(x,y){ V.cx=x; V.cy=y; if(V.s<0.8) V.s=1.6; dirty=true; }
+function sx(x){ return CW/2+(x-V.cx)*V.s; } function sy(y){ return CH/2-(y-V.cy)*V.s; }
+function draw(){
+  var LIGHT=!!(TOPO&&SHOW.topo);
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle=LIGHT?'#f4f3ef':'#070c11'; ctx.fillRect(0,0,CW,CH);
+  if(!GR) return;
+  drawTopo();
+  var flat=POL.legs, vid=GR.vid, selC=-1;
+  if(S) selC=GR.comp[S.startNode]; else if(PICK.start!=null) selC=GR.comp[PICK.start];
+  var pA=new Path2D(), pB=new Path2D(), minX=-20,maxX=CW+20,minY=-20,maxY=CH+20;
+  for(var j=0;j+1<GR.n;j+=2){
+    var x1=sx(flat[j*3]), y1=sy(flat[j*3+1]), x2=sx(flat[j*3+3]), y2=sy(flat[j*3+4]);
+    if((x1<minX&&x2<minX)||(x1>maxX&&x2>maxX)||(y1<minY&&y2<minY)||(y1>maxY&&y2>maxY)) continue;
+    var pth=(selC<0||GR.comp[vid[j]]===selC)?pA:pB; pth.moveTo(x1,y1); pth.lineTo(x2,y2);
+  }
+  if(SHOW.pol||!LIGHT){
+    ctx.lineCap='round'; ctx.lineWidth=1; ctx.strokeStyle=LIGHT?'rgba(120,120,120,.5)':'#26343f'; ctx.stroke(pB);
+    ctx.lineWidth=LIGHT?(V.s>2?1.6:1.1):(V.s>2?2:1.3); ctx.strokeStyle=LIGHT?'rgba(190,20,20,.75)':'#7d93a7'; ctx.stroke(pA);
+  }
+  // ruta
+  if(ROUTE){ ctx.beginPath(); ROUTE.path.forEach(function(q,i){ var X=sx(GR.X[q]),Y=sy(GR.Y[q]); if(i) ctx.lineTo(X,Y); else ctx.moveTo(X,Y); }); ctx.lineWidth=5; ctx.strokeStyle=ROUTE_ON?(LIGHT?'rgba(10,150,50,.7)':'rgba(57,211,83,.8)'):'rgba(57,211,83,.35)'; ctx.stroke(); }
+  // recorregut
+  if(S&&S.trail.length>1){ ctx.beginPath(); S.trail.forEach(function(t,i){ var X=sx(t[0]),Y=sy(t[1]); if(i) ctx.lineTo(X,Y); else ctx.moveTo(X,Y); }); ctx.lineWidth=3; ctx.strokeStyle=LIGHT?'rgba(20,90,220,.85)':'rgba(255,210,122,.9)'; ctx.stroke(); }
+  // llocs
+  var pls=allPlaces(); ctx.font='600 11px system-ui,sans-serif';
+  pls.forEach(function(p){ var X=sx(p.x),Y=sy(p.y); if(X<-10||X>CW+10||Y<-10||Y>CH+10) return;
+    ctx.beginPath(); ctx.arc(X,Y,(p.kind==='boca'?4.5:3.5)*(V.s<0.3?0.6:1),0,7); ctx.fillStyle=p.kind==='boca'?'#ffb14d':'#7ee0a0'; ctx.fill();
+    if(V.s>0.9 || p.kind==='boca'&&V.s>0.35){ ctx.fillStyle=LIGHT?'rgba(10,20,30,.9)':'rgba(232,238,246,.85)'; ctx.fillText(p.name,X+6,Y-5); } });
+  // partícules
+  if(S&&P.length){ ctx.fillStyle=LIGHT?'rgba(0,110,200,.55)':'rgba(111,211,255,.55)'; for(var i=0;i<P.length;i+=3){ var q=ppos(P[i]); ctx.fillRect(sx(q[0])-1.2,sy(q[1])-1.2,2.4,2.4); } }
+  // punt triat
+  [PICK.start,PICK.place].forEach(function(nd){ if(nd==null) return; var X=sx(GR.X[nd]),Y=sy(GR.Y[nd]); ctx.beginPath(); ctx.arc(X,Y,8,0,7); ctx.fillStyle='#e8952b'; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='#fff'; ctx.stroke(); });
+  // jo
+  if(S&&S.est){ var X=sx(S.est.x),Y=sy(S.est.y); ctx.beginPath(); ctx.arc(X,Y,9,0,7); ctx.fillStyle='#ff4d4d'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#fff'; ctx.stroke(); }
+  // escala i nord
+  var target=CW*0.25/V.s, steps=[1,2,5,10,20,50,100,200,500,1000,2000], m=steps[0]; for(var k=0;k<steps.length;k++) if(steps[k]<=target) m=steps[k];
+  var w=m*V.s; var ink=LIGHT?'#111':'#e8eef6'; ctx.strokeStyle=ink; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(12,CH-14); ctx.lineTo(12+w,CH-14); ctx.moveTo(12,CH-19); ctx.lineTo(12,CH-9); ctx.moveTo(12+w,CH-19); ctx.lineTo(12+w,CH-9); ctx.stroke();
+  ctx.fillStyle=ink; ctx.font='600 12px system-ui,sans-serif'; ctx.fillText(m+' m',16+w,CH-10);
+  ctx.fillText('N ↑',12,20);
+}
+(function loop(){ if(dirty && TAB==='gps' && GR){ dirty=false; draw(); } requestAnimationFrame(loop); })();
+
+// gestos: arrossegar, pessigar i tocar
+var ptrs={}, gest=null;
+cv.addEventListener('pointerdown',function(e){ cv.setPointerCapture(e.pointerId); ptrs[e.pointerId]={x:e.offsetX,y:e.offsetY};
+  var ids=Object.keys(ptrs); if(ids.length===1) gest={t:Date.now(),x0:e.offsetX,y0:e.offsetY,moved:0,pinch:false}; else if(gest) gest.pinch=true; });
+cv.addEventListener('pointermove',function(e){ var p=ptrs[e.pointerId]; if(!p) return; var ids=Object.keys(ptrs);
+  if(ids.length===1){ var dx=e.offsetX-p.x, dy=e.offsetY-p.y; V.cx-=dx/V.s; V.cy+=dy/V.s; if(gest){ gest.moved+=Math.abs(dx)+Math.abs(dy); if(gest.moved>8&&S&&S.follow){ S.follow=false; $('bFol').classList.remove('on'); } } }
+  else if(ids.length===2){ var o=ptrs[ids[0]===String(e.pointerId)?ids[1]:ids[0]], d0=Math.hypot(p.x-o.x,p.y-o.y), d1=Math.hypot(e.offsetX-o.x,e.offsetY-o.y);
+    if(d0>10){ var f=d1/d0, mx=(o.x+e.offsetX)/2, my=(o.y+e.offsetY)/2, wx=V.cx+(mx-CW/2)/V.s, wy=V.cy-(my-CH/2)/V.s; V.s=Math.max(0.05,Math.min(40,V.s*f)); V.cx=wx-(mx-CW/2)/V.s; V.cy=wy+(my-CH/2)/V.s; } }
+  p.x=e.offsetX; p.y=e.offsetY; dirty=true; });
+function ptrUp(e){ var ids=Object.keys(ptrs); delete ptrs[e.pointerId];
+  if(ids.length===1 && gest && !gest.pinch && gest.moved<10 && Date.now()-gest.t<600) onTap(e.offsetX,e.offsetY);
+  if(!Object.keys(ptrs).length) gest=null; }
+cv.addEventListener('pointerup',ptrUp); cv.addEventListener('pointercancel',function(e){ delete ptrs[e.pointerId]; gest=null; });
+cv.addEventListener('wheel',function(e){ e.preventDefault(); V.s=Math.max(0.05,Math.min(40,V.s*(e.deltaY<0?1.2:1/1.2))); dirty=true; },{passive:false});
+$('bZi').onclick=function(){ V.s=Math.min(40,V.s*1.5); dirty=true; };
+$('bZo').onclick=function(){ V.s=Math.max(0.05,V.s/1.5); dirty=true; };
+$('bFit').onclick=function(){ if(S){ S.follow=false; $('bFol').classList.remove('on'); } fitAll(); };
+function paintToggles(){ $('bTopo').classList.toggle('on',!!SHOW.topo); $('bPolT').classList.toggle('on',!!SHOW.pol); $('bTopo').style.display=TOPO?'':'none'; $('bPolT').style.display=TOPO?'':'none'; }
+$('bTopo').onclick=function(){ SHOW.topo=!SHOW.topo; LSset('gpscova:showTopo',SHOW.topo); paintToggles(); dirty=true; };
+$('bPolT').onclick=function(){ SHOW.pol=!SHOW.pol; LSset('gpscova:showPol',SHOW.pol); paintToggles(); dirty=true; };
+$('bFol').onclick=function(){ if(!S){ if(PICK.start!=null) centerOn(GR.X[PICK.start],GR.Y[PICK.start]); return; } S.follow=!S.follow; $('bFol').classList.toggle('on',S.follow); if(S.follow&&S.est) centerOn(S.est.x,S.est.y); };
+
+function nearScreen(px,py,maxPx){ var best=-1, bd=maxPx*maxPx, selC=S?GR.comp[S.startNode]:-1;
+  for(var q=0;q<GR.N;q++){ if(selC>=0&&GR.comp[q]!==selC) continue; var dx=sx(GR.X[q])-px, dy=sy(GR.Y[q])-py, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=q; } } return best; }
+function startTap(mode){ PICK.mode=mode; showTab('gps');
+  var t=mode==='here'?'Toca a la topo on ets':(mode==='start'?'Toca el punt d\'inici':'Toca on vols el lloc nou');
+  $('hint').innerHTML=esc(t)+(mode==='here'?'<button id="hL">Llista de llocs</button>':'')+'<button id="hX">Cancel·lar</button>'; $('hint').classList.add('on');
+  $('hX').onclick=function(){ PICK.mode=null; $('hint').classList.remove('on'); };
+  if(mode==='here') $('hL').onclick=function(){ PICK.mode=null; $('hint').classList.remove('on'); openPick(); };
+  if(mode==='here'&&S&&S.est){ S.follow=false; $('bFol').classList.remove('on'); centerOn(S.est.x,S.est.y); if(V.s<2.5) V.s=2.5; } }
+function onTap(px,py){
+  if(!PICK.mode||!GR) return;
+  var nd=nearScreen(px,py,55); if(nd<0){ toast('Aquí no hi ha cap galeria. Toca sobre una línia o apropa el zoom.'); return; }
+  var mode=PICK.mode; PICK.mode=null; $('hint').classList.remove('on');
+  if(mode==='here'){ confirmAt(nd,'mapa'); }
+  else if(mode==='start'){ PICK.start=nd; fillSelects(); dirty=true; }
+  else if(mode==='place'){ PICK.place=nd; dirty=true; openPlaceForm({x:GR.X[nd],y:GR.Y[nd],z:GR.Z[nd]}); }
+}
+
+// =====================================================================
+// PESTANYA LLOCS
+// =====================================================================
+function renderPlaces(){
+  var mine=PL.slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
+  var h=mine.map(function(p){ return '<div class="item"><div class="k">'+esc(p.name)+'<small>'+esc(kindName(p.kind))+' · '+Math.round(p.z+(POL?POL.z0||0:0))+' m</small></div><button class="sm" data-see="'+esc(p.id)+'">Veure</button><button class="sm" data-ed="'+esc(p.id)+'">Editar</button></div>'; }).join('');
+  h+=entsAsPlaces().map(function(p){ return '<div class="item"><div class="k">'+esc(p.name)+'<small>Boca</small></div><button class="sm" data-see="'+esc(p.id)+'">Veure</button></div>'; }).join('');
+  $('plList').innerHTML=h||'<div class="item"><div class="k">Encara no hi ha llocs.</div></div>';
+  $('polInfo').innerHTML=POL?('<b>'+esc(POL.name||'Poligonal')+'</b><br>'+esc(POL.date||'')+' · '+GR.n/2+' trams · '+(POL.ents||[]).length+' boques'+(TOPO?'<br>Topos: '+TOPO.maps.map(function(m){ return esc(m.name); }).join(' · '):'<br>Sense topo')):'Cap dada importada.';
+  $('bAddPl').disabled=!GR;
+}
+$('plList').onclick=function(e){ var b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.see){ var p=placeById(b.dataset.see); if(p){ showTab('gps'); if(S){ S.follow=false; $('bFol').classList.remove('on'); } PICK.place=nodeFor(p); centerOn(p.x,p.y); V.s=Math.max(V.s,3); setTimeout(function(){ PICK.place=null; dirty=true; },4000); } }
+  if(b.dataset.ed){ openPlaceForm(placeById(b.dataset.ed)); } };
+$('bAddPl').onclick=function(){ startTap('place'); };
+$('bExpPl').onclick=function(){ var d=new Date(), p2=function(x){ return (x<10?'0':'')+x; };
+  var r=B.shareText('llocs_gpscova_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'.json',JSON.stringify({format:'gpscova-llocs',v:1,date:d.toISOString(),places:PL})); if(r!=='ok') toast(r); };
+$('bImpPl').onclick=function(){ B.pick('llocs'); };
+function openPlaceForm(p){
+  var isNew=!p.id;
+  var h='<h3>'+(isNew?'Lloc nou':'Editar lloc')+'</h3><label>Nom</label><input id="nNm" value="'+esc(p.name||'')+'" placeholder="Ex.: Base P24, Sala Mestral…" autocomplete="off">'+
+    '<label>Tipus</label><select id="nKd">'+KINDS.map(function(k){ return '<option value="'+k[0]+'"'+(p.kind===k[0]?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select>'+
+    '<p class="note">Cota '+Math.round(p.z+(POL.z0||0))+' m</p>'+
+    '<div class="btns">'+(isNew?'<button id="nCa">Cancel·lar</button>':'<button class="stop" id="nDl">Esborrar</button>')+'<button class="pri" id="nSv">Desar</button></div>'+(isNew?'':'<div class="btns g1"><button id="nCa">Tancar</button></div>');
+  $('sheetBox').innerHTML=h; $('sheet').classList.add('on');
+  $('nCa').onclick=function(){ PICK.place=null; dirty=true; closeSheet(); };
+  $('nSv').onclick=function(){ var nm=$('nNm').value.trim(); if(!nm){ $('nNm').focus(); return; }
+    if(isNew) PL.push({id:uuid(),name:nm,kind:$('nKd').value,x:p.x,y:p.y,z:p.z}); else { p.name=nm; p.kind=$('nKd').value; }
+    savePL(); PICK.place=null; dirty=true; closeSheet(); renderPlaces(); toast('Lloc desat'); };
+  if(!isNew){ var arm=false; $('nDl').onclick=function(){ if(!arm){ arm=true; $('nDl').textContent='Segur?'; return; } PL=PL.filter(function(q){ return q.id!==p.id; }); savePL(); closeSheet(); renderPlaces(); dirty=true; }; }
+}
+window.onPicked=function(kind,ok,msg){
+  if(!ok){ if(msg) toast('Error: '+msg); return; }
+  if(kind==='llocs'){
+    var d=J(B.readFile('llocs')); B.delFile('llocs');
+    if(!d||d.format!=='gpscova-llocs'||!Array.isArray(d.places)){ toast('Aquest fitxer no és de llocs del GPS Cova'); return; }
+    var n=0; d.places.forEach(function(p){ if(!p||!p.id||!p.name||typeof p.x!=='number') return; var i=PL.findIndex(function(q){ return q.id===p.id; });
+      var c={id:String(p.id),name:String(p.name).slice(0,80),kind:String(p.kind||'altre'),x:+p.x,y:+p.y,z:+p.z}; if(i>=0) PL[i]=c; else PL.push(c); n++; });
+    savePL(); renderPlaces(); dirty=true; toast(n+' llocs importats');
+  }
+};
+
+// =====================================================================
+// PESTANYA PROVES (diagnòstic de sensors)
+// =====================================================================
+var SENS=[['acc','Acceleròmetre',1],['gyro','Giroscopi',0],['mag','Brúixola (magnetòmetre)',1],['rot','Orientació amb brúixola',0],['grot','Orientació amb giroscopi',0],['baro','Baròmetre (ajuda als pous)',0],['stepc','Comptador de passes',0],['stepd','Detector de passes',1]];
+function renderInfo(){
+  var I=J(B.info())||{}, Ss=I.sensors||{}, h='';
+  $('dev').textContent=(I.model||'')+' · Android '+(I.android||'?')+' · v'+(I.version||'?');
+  SENS.forEach(function(x){ var ok=!!Ss[x[0]];
+    h+='<div class="row"><div class="k">'+esc(x[1])+(ok?'<small>'+esc(Ss[x[0]])+'</small>':'')+'</div><span class="'+(ok?'yes':(x[2]?'no':'opt'))+'">'+(ok?'✓':'✗')+'</span></div>'; });
+  h+='<div class="row"><div class="k">Permís d\'activitat física<small>Cal per comptar passes</small></div><span class="'+(I.permAct?'yes':'no')+'">'+(I.permAct?'✓':'✗')+'</span></div>';
+  h+='<div class="row"><div class="k">Permís de notificacions<small>Avís fix mentre grava</small></div><span class="'+(I.permNotif?'yes':'opt')+'">'+(I.permNotif?'✓':'✗')+'</span></div>';
+  h+='<div class="row"><div class="k">Bateria sense límit<small>Perquè Android no l\'aturi amb la pantalla apagada</small></div><span class="'+(I.battOk?'yes':'no')+'">'+(I.battOk?'✓':'✗')+'</span></div>';
+  $('sens').innerHTML=h;
+  $('bPerm').disabled=!!(I.permAct&&I.permNotif); $('bBatt').disabled=!!I.battOk;
+  $('err').textContent=I.error||'';
+}
+$('bPerm').onclick=function(){ B.askPerms(); };
+$('bBatt').onclick=function(){ B.askBattery(); };
+$('bApp').onclick=function(){ B.appSettings(); };
+var REC=false, prev=null, recArm=false, lastS={};
+$('bRec').onclick=function(){
+  if(!REC){ var r=B.start($('lbl').value||''); if(r!=='ok'){ $('err').textContent=r; return; } toast('Gravació iniciada'); setTimeout(tick,600); }
+  else { if(S){ toast('Hi ha el GPS en marxa: acaba\'l des de la pestanya GPS'); return; }
+    if(!recArm){ recArm=true; $('bRec').textContent='Segur? Torna a prémer'; setTimeout(function(){ recArm=false; paintRec(); },3000); return; }
+    recArm=false; B.stop(); toast('Gravació aturada'); setTimeout(function(){ tick(); renderFiles(); },800); }
+};
+function stat(label,val,cls){ return '<div class="stat'+(cls?' '+cls:'')+'"><b>'+val+'</b><span>'+label+'</span></div>'; }
+function paintRec(){
+  var s=lastS; REC=!!s.rec;
+  $('bRec').className='big '+(REC?'stop':'pri');
+  if(!recArm) $('bRec').textContent=REC?'Aturar':'Començar a gravar';
+  $('lbl').disabled=REC; $('marks').style.display=REC?'':'none';
+  if(!REC){ $('live').innerHTML=''; return; }
+  var hz='—'; if(prev && s.dur>prev.dur){ hz=Math.round((s.nA-prev.nA)*1000/(s.dur-prev.dur)); }
+  var steps=s.stepsCnt>=0?s.stepsCnt:s.stepsDet, h='';
+  h+=stat('Durada',fmtDur(s.dur||0));
+  h+=stat('Passes'+(s.stepsCnt>=0?' (detector: '+(s.stepsDet||0)+')':''),steps||0);
+  h+=stat('Rumb brúixola'+(s.azAcc!=null?' · ±'+Math.round(s.azAcc)+'°':''),s.az!=null?Math.round(s.az)+'°':'—');
+  h+=stat('Rumb giroscopi',s.gaz!=null?Math.round(s.gaz)+'°':'—');
+  h+=stat('Rumb continu (GPS)',s.h!=null?Math.round(s.h)+'°':'—');
+  h+=stat('Desnivell (m)',s.dz!=null?(s.dz>0?'+':'')+num(s.dz,1):'—');
+  h+=stat('Acceleròmetre (Hz)',hz);
+  h+=stat('Talls'+(s.maxGap?' · màx '+(s.maxGap/1000).toFixed(1)+' s':''),s.gaps||0,(s.gaps?'bad':'good'));
+  h+=stat('Bateria',s.bat>=0?(s.bat0>=0&&s.bat0!==s.bat?s.bat0+' → ':'')+s.bat+'%':'—');
+  h+=stat('Mida',fmtSize(s.bytes||0));
+  $('live').innerHTML=h;
+}
+function tick(){
+  var s=J(B.status())||{rec:false};
+  if(lastS.rec && s.rec) prev=lastS; else prev=null;
+  var was=REC; lastS=s; if(TAB==='proves') paintRec(); else REC=!!s.rec;
+  if(was!==!!s.rec && TAB==='proves') renderFiles();
+}
+var CHIPS=['Parat','Giro esquerra','Giro dreta','Pujo','Baixo','Inici pou ▼','Base pou','Inici pou ▲','Cap de pou','Gatera','Fi gatera','Cruïlla','Arribat'];
+$('chips').innerHTML=CHIPS.map(function(c){ return '<button data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join('');
+$('chips').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; B.mark(b.dataset.c); toast('Marca: '+b.dataset.c); };
+$('bMark').onclick=function(){ var t=$('mTxt').value.trim(); if(!t) return; B.mark(t); $('mTxt').value=''; toast('Marca: '+t); };
+var delArm=null;
+function renderFiles(){
+  var L=J(B.list()); if(!Array.isArray(L)) L=[];
+  if(!L.length){ $('files').innerHTML='<p class="note" style="margin:0">Encara no hi ha gravacions.</p>'; return; }
+  $('files').innerHTML=L.map(function(f){ var d=new Date(f.mtime);
+    return '<div class="file"><div class="k">'+esc(f.name)+'<small>'+d.toLocaleDateString('ca-ES')+' '+d.toTimeString().slice(0,5)+' · '+fmtSize(f.size)+(f.active?' · gravant':'')+'</small></div>'+
+      (f.active?'':'<button class="sm pri" data-sh="'+esc(f.name)+'">Enviar</button><button class="sm" data-dl="'+esc(f.name)+'">'+(delArm===f.name?'Segur?':'Esborrar')+'</button>')+'</div>'; }).join('');
+}
+$('files').onclick=function(e){ var b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.sh){ var r=B.share(b.dataset.sh); if(r!=='ok') toast(r); }
+  if(b.dataset.dl){ if(delArm!==b.dataset.dl){ delArm=b.dataset.dl; renderFiles(); setTimeout(function(){ delArm=null; renderFiles(); },3000); return; }
+    delArm=null; B.del(b.dataset.dl); renderFiles(); toast('Esborrada'); }
+};
+
+// =====================================================================
+// ARRENCADA I BUCLE
+// =====================================================================
+window.onResumeApp=function(){ if(TAB==='proves'){ renderInfo(); renderFiles(); } tick(); if(S){ pull(); paintGps(); } };
+loadPol(); if(GR) loadTopo();
+if(GR){ restoreGps(); }
+paintToggles();
+paintGps(); resizeMap(); if(GR){ if(S&&S.est) centerOn(S.est.x,S.est.y); else fitAll(); }
+setInterval(function(){ tick(); if(S){ pull(); status(); if(S&&S.est&&!ASKING) checkReminders(S.est); } },1000);
+window.__gps={get S(){ return S; }, get P(){ return P; }, get GR(){ return GR; }, get V(){ return V; }, pull:pull, estimate:estimate, nodeFor:nodeFor, dijkstra:dijkstra, onTap:onTap, sx:sx, sy:sy, confirmAt:confirmAt};
 })();
 </script>
 </body>
