@@ -316,13 +316,19 @@ function L3(a,b){ var g=GR; return Math.hypot(g.X[a]-g.X[b],g.Y[a]-g.Y[b],g.Z[a]
 function hd(a,b){ var g=GR; return (Math.atan2(g.X[b]-g.X[a],g.Y[b]-g.Y[a])*180/Math.PI+360)%360; }
 function steep(a,b){ var l=L3(a,b); return l>1.5 && Math.abs(GR.Z[b]-GR.Z[a])/l>0.6; }
 function adiff(a,b){ var d=(a-b)%360; if(d<-180) d+=360; else if(d>=180) d-=360; return d; }
+// Pous: cadenes de trams drets (pendent > 60%) en el mateix sentit vertical; s'hi admeten replans curts (< 3 m)
 function pitChains(){
   if(GR.pits) return GR.pits;
   var P0={}, g=GR;
+  function down(a,b){ return g.Z[b]<g.Z[a]; }
   for(var u=0;u<g.N;u++) for(var t=0;t<g.adj[u].length;t++){ var v=g.adj[u][t]; if(!steep(u,v)) continue;
-    var ch=[u,v], prev=u, cur=v;
-    for(var s=0;s<40;s++){ var nx=g.adj[cur].filter(function(w){ return w!==prev && steep(cur,w); }); if(nx.length!==1) break; prev=cur; cur=nx[0]; ch.push(cur); }
-    if(Math.abs(g.Z[ch[ch.length-1]]-g.Z[ch[0]])>=8) (P0[u]=P0[u]||[]).push(ch);
+    var dn=down(u,v), ch=[u,v], prev=u, cur=v;
+    for(var s=0;s<60;s++){
+      var nx=g.adj[cur].filter(function(w){ return w!==prev && ((steep(cur,w)&&down(cur,w)===dn) || (L3(cur,w)<3 && Math.abs(g.Z[w]-g.Z[cur])<1.5)); });
+      var st=nx.filter(function(w){ return steep(cur,w); }); if(st.length===1) nx=st;
+      if(nx.length!==1) break; prev=cur; cur=nx[0]; ch.push(cur); }
+    while(ch.length>2 && !steep(ch[ch.length-2],ch[ch.length-1])) ch.pop();   // no acabar en un replà
+    if(Math.abs(g.Z[ch[ch.length-1]]-g.Z[ch[0]])>=5) (P0[u]=P0[u]||[]).push(ch);
   }
   GR.pits=P0; return P0;
 }
@@ -380,19 +386,46 @@ function normalize(){
   if(!(sw>0)){ for(i=0;i<P.length;i++) P[i].w=1/P.length; return; }
   var e=0; for(i=0;i<P.length;i++){ P[i].w/=sw; e+=P[i].w*P[i].w; }
   if(1/e<NP/2){ var cs=[],c=0; for(i=0;i<P.length;i++){ c+=P[i].w; cs.push(c); } var st=1/NP, u0=rnd()*st, j=0, NPn=[];
-    for(i=0;i<NP;i++){ var t=u0+i*st; while(j<P.length-1 && cs[j]<t) j++; var q=P[j]; NPn.push({u:q.u,v:q.v,s:q.s,k:Math.min(1.15,Math.max(0.75,q.k+gauss()*0.01)),b:q.b+gauss()*0.7,w:1/NP,ch:q.ch}); }
+    for(i=0;i<NP;i++){ var t=u0+i*st; while(j<P.length-1 && cs[j]<t) j++; var q=P[j]; NPn.push({u:q.u,v:q.v,s:q.s,k:Math.min(1.15,Math.max(0.75,q.k+gauss()*(REC_CFG.kj||0.01))),b:q.b+gauss()*(REC_CFG.bj||0.7),w:1/NP,ch:q.ch}); }
     P=NPn; }
 }
+// ---------- recuperació: si cap hipòtesi encaixa amb el que diuen els sensors, se n'escampen de noves al voltant ----------
+var REC_CFG={thr:0.5, alpha:0.1, cooldown:25, radius:120, frac:0.2, wNew:0.3, kj:0.03, bj:1.5};
+function localNodes(src,maxD){
+  var g=GR, dist={}, out=[], h=[[0,src]]; dist[src]=0;
+  while(h.length){ var bi=0; for(var q=1;q<h.length;q++) if(h[q][0]<h[bi][0]) bi=q; var it=h.splice(bi,1)[0], d=it[0], u=it[1];
+    if(d>dist[u]) continue; out.push(u); var A=g.adj[u];
+    for(var k=0;k<A.length;k++){ var v=A[k], nd=d+L3(u,v); if(nd<=maxD && (dist[v]===undefined||nd<dist[v])){ dist[v]=nd; h.push([nd,v]); } } }
+  return out;
+}
+function recover(){
+  var e=estimate(), src=nearNode(e.x,e.y,e.z,1e9), nodes=localNodes(src,REC_CFG.radius);
+  if(nodes.length<2) return;
+  var old=P.slice(), n=Math.round(NP*REC_CFG.frac);
+  P.sort(function(a,b){ return a.w-b.w; });            // substituïm les de menys pes
+  for(var i=0;i<n;i++){ var u=nodes[Math.floor(rnd()*nodes.length)], A=GR.adj[u]; if(!A.length) continue;
+    var v=A[Math.floor(rnd()*A.length)], o=sampleW(old);
+    P[i]={u:u,v:v,s:rnd()*L3(u,v),k:o.k,b:o.b+gauss()*5,w:REC_CFG.wNew/NP,ch:null,nw:1}; }
+  // les noves comencen amb poc pes: només guanyen si encaixen millor que les que ja hi havia
+  var sw=0; for(var j=0;j<P.length;j++) sw+=P[j].w; for(j=0;j<P.length;j++){ P[j].w/=sw; delete P[j].nw; }
+  S.nrec=(S.nrec||0)+1; S.recCool=REC_CFG.cooldown; S.lik=1;
+  B.mark('recover '+nodes.length+' nodes');
+  if(document.visibilityState==='visible') toast('No quadrava: recalculant la posició');
+}
 function pfStep(hm,L){
-  var sig=S.crawl?60:40, sigW=S.crawl?55:30;
+  var sig=S.crawl?60:40, sigW=S.crawl?55:30, lik=0;
   for(var i=0;i<P.length;i++){ var p=P[i], d=L*p.k, guard=0;
     while(guard++<60){ var l=L3(p.u,p.v), rem=l-p.s; if(d<rem){ p.s+=d; break; } d-=rem; var w=choose(p.u,p.v,hm,p.b,sig); p.u=p.v; p.v=w; p.s=0; }
-    var f; if(steep(p.u,p.v)) f=0.4; else { var da=adiff(hm-p.b,hd(p.u,p.v)); f=0.85*Math.exp(-da*da/(2*sigW*sigW))+0.15; }
-    p.w*=Math.sqrt(f); }
+    var f; if(steep(p.u,p.v)) f=(Math.abs(GR.Z[p.v]-GR.Z[p.u])>3?0.05:0.4); else { var da=adiff(hm-p.b,hd(p.u,p.v)); f=0.85*Math.exp(-da*da/(2*sigW*sigW))+0.15; }
+    var sf=Math.sqrt(f); lik+=p.w*sf; p.w*=sf; }
+  // lik = com d'ajustat està el conjunt (1 = perfecte, ~0,4 = tothom va en contra del rumb)
+  S.lik=(S.lik==null?1:S.lik)*(1-REC_CFG.alpha)+lik*REC_CFG.alpha;
   normalize();
+  if(S.recCool>0) S.recCool--;
+  else if(S.lik<REC_CFG.thr && !S.pit && !S.crawl) recover();
 }
 function nearPits(p){ var ch=pitChains(), seen={}, h=[[0,p.v],[0,p.u]], out=[];
-  while(h.length){ h.sort(function(a,b){ return a[0]-b[0]; }); var it=h.shift(), d=it[0], nd=it[1]; if(seen[nd]||d>20) continue; seen[nd]=1; if(ch[nd]) out=out.concat(ch[nd]); var A=GR.adj[nd]; for(var k=0;k<A.length;k++) h.push([d+L3(nd,A[k]),A[k]]); }
+  while(h.length){ h.sort(function(a,b){ return a[0]-b[0]; }); var it=h.shift(), d=it[0], nd=it[1]; if(seen[nd]||d>40) continue; seen[nd]=1; if(ch[nd]) out=out.concat(ch[nd]); var A=GR.adj[nd]; for(var k=0;k<A.length;k++) h.push([d+L3(nd,A[k]),A[k]]); }
   return out; }
 function pitStart(dir){
   for(var i=0;i<P.length;i++){ var p=P[i], cs=nearPits(p).filter(function(c){ var dz=GR.Z[c[c.length-1]]-GR.Z[c[0]]; return dir==='down'?dz<0:dz>0; });
@@ -521,7 +554,7 @@ function confirmAt(node,label){
   if(!S) return; var e=estimate(), err=Math.hypot(GR.X[node]-e.x,GR.Y[node]-e.y,GR.Z[node]-e.z);
   B.mark('confirm '+label+' | '+GR.X[node].toFixed(1)+' '+GR.Y[node].toFixed(1)+' '+GR.Z[node].toFixed(1)+' | est '+e.x.toFixed(1)+' '+e.y.toFixed(1)+' '+e.z.toFixed(1)+' '+Math.round(e.conf*100)+'% | err '+err.toFixed(1));
   if(ROUTE && !ROUTE_ON){ var on=ROUTE.path.some(function(q){ return q===node || L3(q,node)<15; }); if(on){ ROUTE_ON=true; S.routeOff=false; } }
-  resetAt(node,true); S.sinceDist=0; S.lastConfT=Date.now(); S.lowT=0; S.snoozeUntil=0;
+  resetAt(node,true); S.sinceDist=0; S.lastConfT=Date.now(); S.lowT=0; S.snoozeUntil=0; S.lik=1; S.recCool=REC_CFG.cooldown;
   if(ROUTE){ var al=null; for(var i=0;i<ROUTE.path.length;i++) if(ROUTE.path[i]===node){ al=ROUTE.cum[i]; break; } if(al!=null) ROUTE.places.forEach(function(rp){ if(rp.at<=al+5 && !rp.done){ rp.done=true; S.routeDone.push(rp.id); } }); }
   B.confirmed(); refreshEst(true); saveS(); paintGps();
   toast('Posició confirmada · error '+fmtM(err));
@@ -530,7 +563,7 @@ function confirmPlace(p){ if(!p) return; confirmAt(nodeFor(p),p.name); }
 function togglePit(dir){
   if(!S) return;
   if(!S.pit){ S.pit=dir; B.mark('pit_start '+dir); pitStart(dir); }
-  else { var was=S.pit; B.mark('pit_end '+was); pitEnd(); S.pit=null; refreshEst(true); ask(was==='down'?'pit':'pitup'); }
+  else { var was=S.pit; B.mark('pit_end '+was); pitEnd(); S.pit=null; S.recCool=REC_CFG.cooldown; S.lik=1; refreshEst(true); ask(was==='down'?'pit':'pitup'); }
   saveS(); paintGps();
 }
 function endGps(auto){
@@ -809,7 +842,7 @@ if(GR){ restoreGps(); }
 paintToggles();
 paintGps(); resizeMap(); if(GR){ if(S&&S.est) centerOn(S.est.x,S.est.y); else fitAll(); }
 setInterval(function(){ tick(); if(S){ pull(); status(); if(S&&S.est&&!ASKING) checkReminders(S.est); } },1000);
-window.__gps={get S(){ return S; }, get P(){ return P; }, get GR(){ return GR; }, get V(){ return V; }, pull:pull, estimate:estimate, nodeFor:nodeFor, dijkstra:dijkstra, onTap:onTap, sx:sx, sy:sy, confirmAt:confirmAt};
+window.__gps={REC:REC_CFG, pitChains:function(){ return pitChains(); }, get S(){ return S; }, get P(){ return P; }, get GR(){ return GR; }, get V(){ return V; }, pull:pull, estimate:estimate, nodeFor:nodeFor, dijkstra:dijkstra, onTap:onTap, sx:sx, sy:sy, confirmAt:confirmAt};
 })();
 </script>
 </body>
